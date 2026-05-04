@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Busca Binária – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Busca Binária</span>
+  </nav>
+
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🎯 Busca <span>Binária</span></h1>
+      <p class="algo-subtitle">
+        A cada passo, divide o espaço de busca ao meio comparando com o elemento central.
+        <strong>Requer array ordenado.</strong> Extremamente eficiente: encontra em 50 milhões de elementos com apenas
+        ~26 comparações!
+      </p>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Melhor Caso</div>
+        <div class="info-box-value" style="color:var(--success)">O(1)</div>
+        <div class="info-box-sub">Elemento está no meio</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--warning)">O(log n)</div>
+        <div class="info-box-sub">Divide ao meio a cada passo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(log n)</div>
+        <div class="info-box-sub">n=1.000.000 → ~20 passos</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--info)">O(1)</div>
+        <div class="info-box-sub">Iterativa, sem memória extra</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array (ordenado): <input type="text" id="arr-input" value="2, 5, 8, 12, 16, 23, 38, 45, 56, 72"
+            style="width:280px"></label>
+        <label>Buscar: <input type="number" id="target-input" value="23" style="width:70px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="1000"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-low)"></div>L (esquerda)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-mid)"></div>M (meio)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-high)"></div>H (direita)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#374151"></div>Descartado
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Encontrado!
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">O array deve estar <strong>ordenado</strong>. Configure os valores e clique em
+          <strong>Executar</strong>.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Como Funciona – Passo a Passo</div>
+        <ol class="steps-list">
+          <li>Defina os ponteiros: <code>low = 0</code>, <code>high = n-1</code>.</li>
+          <li>Calcule o meio: <code>mid = (low + high) / 2</code>.</li>
+          <li>Se <code>array[mid] == alvo</code> → encontrado! Retorne <code>mid</code>.</li>
+          <li>Se <code>array[mid] &lt; alvo</code> → alvo está à direita: <code>low = mid + 1</code>.</li>
+          <li>Se <code>array[mid] &gt; alvo</code> → alvo está à esquerda: <code>high = mid - 1</code>.</li>
+          <li>Repita enquanto <code>low ≤ high</code>. Se saiu, retorne -1.</li>
+        </ol>
+        <div class="callout callout-info" style="margin-top:12px">
+          <div class="callout-icon">📐</div>
+          <div class="callout-text"><strong>Fórmula segura do meio</strong>
+            <code>mid = low + (high - low) / 2</code> evita overflow de inteiro quando low + high ultrapassa 2³¹ em
+            linguagens como C/Java.
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Análise de Complexidade</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Cenário</th>
+            <th>Tempo</th>
+            <th>Exemplo (n=1M)</th>
+          </tr>
+          <tr>
+            <td>Melhor</td>
+            <td class="best">O(1)</td>
+            <td>1 comparação</td>
+          </tr>
+          <tr>
+            <td>Médio</td>
+            <td class="avg">O(log n)</td>
+            <td>~20 comparações</td>
+          </tr>
+          <tr>
+            <td>Pior</td>
+            <td class="worst">O(log n)</td>
+            <td>~20 comparações</td>
+          </tr>
+          <tr>
+            <td>Espaço</td>
+            <td class="space">O(1)</td>
+            <td>iterativa</td>
+          </tr>
+          <tr>
+            <td>Espaço (rec.)</td>
+            <td class="space">O(log n)</td>
+            <td>pilha de chamadas</td>
+          </tr>
+        </table>
+        <div class="callout callout-warn" style="margin-top:12px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Pré-requisito fundamental!</strong> O array DEVE estar ordenado. Se não
+            estiver, os resultados serão incorretos.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Busca Binária</div>
+
+      <h3>1. Pré-condição Obrigatória e Intuição</h3>
+      <p>A <strong>Busca Binária</strong> é baseada no princípio de <em>eliminação de metade do espaço de busca a cada
+          passo</em>. Isso só é possível porque o array está <strong>ordenado</strong>: se
+        <code>arr[mid] &lt; alvo</code>, garantimos que o alvo não pode estar em nenhuma posição à esquerda de mid (pois
+        todos esses valores são ainda menores). Sem ordenação, não poderíamos fazer essa garantia e a informação da
+        comparação seria inútil para reduzir o espaço.</p>
+      <p>A analogia clássica é abrir um <strong>dicionário impresso</strong> no meio: se a palavra buscada vem depois da
+        palavra na página aberta, você descarta toda a metade esquerda do dicionário.</p>
+
+      <h3>2. Derivação Matemática da Complexidade O(log n)</h3>
+      <p>A cada iteração, o intervalo de busca é reduzido à metade. Começamos com n elementos e queremos saber em
+        quantas iterações chegamos a 1:</p>
+      <div class="derivation">
+        Após 0 iterações: n elementos<br>
+        <span class="d-step">Após 1 iteração: n/2 elementos</span>
+        <span class="d-step">Após 2 iterações: n/4 = n/2² elementos</span>
+        <span class="d-step">Após k iterações: n/2ᵏ elementos</span>
+        Condição de parada: n/2ᵏ = 1 → 2ᵏ = n → k = log₂(n)<br>
+        <span class="d-result">T(n) = O(log₂ n)</span>
+      </div>
+      <p>Pela <strong>relação de recorrência</strong>: <code>T(n) = T(n/2) + O(1)</code>. Pelo Teorema Mestre (caso 2):
+        a = 1, b = 2, f(n) = O(1). Como n^(log₂1) = n⁰ = 1 = O(1), estamos no caso 2 → <strong>T(n) = O(log n)</strong>.
+      </p>
+
+      <h3>3. O Bug do Overflow e a Fórmula Segura</h3>
+      <p>A fórmula ingênua <code>mid = (low + high) / 2</code> causa <strong>overflow de inteiro</strong> quando low +
+        high ultrapassa 2³¹-1 (Java, C, C++ com int). Se low = 1.000.000.000 e high = 1.500.000.000, a soma =
+        2.500.000.000 &gt; 2.147.483.647 (máximo de int de 32 bits).</p>
+      <div class="formula-box">
+        <span class="label">Fórmula com overflow:</span>
+        mid = (low + high) / 2 ← PERIGOSO!<br><br>
+        <span class="label">Fórmula segura:</span>
+        <span class="result">mid = low + (high − low) / 2</span>
+        <span class="note">Equivalentes matematicamente, mas a segunda nunca ultrapassa o máximo de int</span>
+      </div>
+      <p>Este bug existiu no código do Java SDK por anos (método <code>Arrays.binarySearch</code>) e foi descoberto
+        publicamente por Joshua Bloch em 2006.</p>
+
+      <h3>4. Invariante do Laço (Prova de Correção)</h3>
+      <div class="invariant-box">
+        <div class="inv-label">Invariante</div>
+        <div class="inv-text">
+          Antes de cada iteração: <strong>se o alvo existe no array, então ele está em arr[low..high]</strong>.<br>
+          <strong>Inicialização:</strong> low=0, high=n-1 → o invariante é trivialmente verdadeiro (todo o array).<br>
+          <strong>Manutenção caso 1:</strong> arr[mid] &lt; alvo → alvo não está em arr[low..mid] → podemos definir low
+          = mid+1. O invariante é mantido.<br>
+          <strong>Manutenção caso 2:</strong> arr[mid] &gt; alvo → alvo não está em arr[mid..high] → podemos definir
+          high = mid-1. O invariante é mantido.<br>
+          <strong>Terminação:</strong> (a) arr[mid] == alvo → retornamos mid (correto). (b) low &gt; high → espaço
+          vazio, alvo não existe → retornamos -1 (correto).
+        </div>
+      </div>
+
+      <h3>5. Exemplo Rastreado — n=10 elementos</h3>
+      <p>Array: <code>[2, 5, 8, 12, 16, 23, 38, 45, 56, 72]</code>. Buscando <strong>23</strong> (índice 5):</p>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Iter.</th>
+              <th>low</th>
+              <th>high</th>
+              <th>mid</th>
+              <th>arr[mid]</th>
+              <th>Comparação</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>0</td>
+              <td>9</td>
+              <td>4</td>
+              <td>16</td>
+              <td>16 &lt; 23</td>
+              <td>low = 5</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>5</td>
+              <td>9</td>
+              <td>7</td>
+              <td>45</td>
+              <td>45 &gt; 23</td>
+              <td>high = 6</td>
+            </tr>
+            <tr class="ok-row">
+              <td>3</td>
+              <td>5</td>
+              <td>6</td>
+              <td>5</td>
+              <td><strong>23</strong></td>
+              <td><strong>23 == 23 ✓</strong></td>
+              <td><strong>Retorna 5</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Encontrado em <strong>3 comparações</strong>. Busca sequencial precisaria de 6. Vantagem aumenta com n: para
+        n=1.000.000, busca binária usa ~20 comparações vs ~500.000 da sequencial.</p>
+
+      <h3>6. Variantes Importantes</h3>
+      <div class="two-panel">
+        <div>
+          <p><strong>Lower Bound (primeira ocorrência de ≥ alvo):</strong> retorna o menor índice i tal que arr[i] ≥
+            alvo. Útil quando há duplicatas. Implementado como: se arr[mid] &lt; alvo → low = mid+1, senão → high = mid.
+            Retorna low.</p>
+          <p><strong>Upper Bound (primeira ocorrência de &gt; alvo):</strong> retorna o menor índice i tal que arr[i]
+            &gt; alvo. Para encontrar todas as ocorrências de um valor: intervalo = [lower_bound, upper_bound).</p>
+        </div>
+        <div>
+          <p><strong>Busca em Espaço Implícito:</strong> Busca binária pode ser aplicada a qualquer função monotônica,
+            não apenas arrays. Ex: encontrar raiz quadrada inteira de n, encontrar limite mínimo de capacidade, resolver
+            equações numéricas (método de bissecção).</p>
+          <p><strong>Busca Exponencial:</strong> Para arrays de tamanho desconhecido ou "infinitos" — dobra o índice até
+            ultrapassar o alvo, depois faz busca binária no intervalo. Complexidade: O(log i) onde i é o índice do alvo.
+          </p>
+        </div>
+      </div>
+
+      <h3>7. Por que o Intervalo Sempre Diminui (Terminação)</h3>
+      <p>Uma preocupação legítima: e se mid nunca mudar? Isso não pode acontecer porque: quando low == high, mid = low =
+        high, e verificamos arr[mid]. Se não for o alvo, ajustamos low = mid+1 &gt; high ou high = mid-1 &lt; low,
+        terminando o loop. O tamanho do intervalo (high - low + 1) estritamente diminui a cada iteração.</p>
+
+      <h3>8. Comparação de Desempenho Real</h3>
+      <div class="three-panel">
+        <div class="stat-highlight">
+          <div class="sh-val">10</div>
+          <div class="sh-label">n=1.024 → ≤10 comp.</div>
+        </div>
+        <div class="stat-highlight">
+          <div class="sh-val">20</div>
+          <div class="sh-label">n=1.048.576 → ≤20 comp.</div>
+        </div>
+        <div class="stat-highlight">
+          <div class="sh-val">30</div>
+          <div class="sh-label">n=10⁹ → ≤30 comp.</div>
+        </div>
+      </div>
+      <p>A busca binária é <strong>assintoticamente ótima</strong> para busca em arrays ordenados: qualquer algoritmo
+        baseado em comparações precisa de pelo menos Ω(log n) comparações no pior caso, pois cada comparação pode
+        eliminar no máximo metade das possibilidades.</p>
+
+      <h3>9. Limitações e Cuidados</h3>
+      <ul>
+        <li><strong>Requer ordenação:</strong> se os dados mudam frequentemente, o custo de reordenar pode superar o
+          ganho da busca binária.</li>
+        <li><strong>Acesso aleatório:</strong> não funciona bem em listas encadeadas (não tem acesso direto ao meio —
+          precisaria percorrer até mid, custando O(n) por iteração).</li>
+        <li><strong>Cache miss:</strong> em arrays muito grandes, os saltos aleatórios para mid causam cache misses.
+          Para n &gt; ~10⁶, considere B-trees ou estruturas cache-friendly.</li>
+        <li><strong>Duplicatas:</strong> a busca binária padrão retorna <em>uma</em> ocorrência (não necessariamente a
+          primeira). Use lower/upper bound para encontrar todas.</li>
+      </ul>
+
+      <h3>10. Aplicações Clássicas</h3>
+      <ul>
+        <li>Funções <code>bisect</code> do Python, <code>Arrays.binarySearch</code> do Java,
+          <code>std::lower_bound</code> do C++.</li>
+        <li>Índices de banco de dados B-tree (busca binária em cada nó).</li>
+        <li>Algoritmos de otimização: busca binária na resposta (binary search on answer) — técnica clássica de
+          programação competitiva.</li>
+        <li>Compiladores: lookup em tabelas de símbolos ordenadas.</li>
+        <li>Git bisect: encontra o commit que introduziu um bug usando busca binária no histórico.</li>
+      </ul>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+        <button class="code-tab" onclick="showTab('c')">C</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">buscaBinaria</span>(array, alvo):
+    low  ← 0
+    high ← comprimento(array) - 1
+
+    <span class="kw">enquanto</span> low ≤ high:
+        mid ← low + (high - low) / 2
+
+        <span class="kw">se</span> array[mid] == alvo:
+            <span class="kw">retorne</span> mid            <span class="cm">// encontrado!</span>
+        <span class="kw">senão se</span> array[mid] < alvo:
+            low ← mid + 1          <span class="cm">// busca na metade direita</span>
+        <span class="kw">senão</span>:
+            high ← mid - 1         <span class="cm">// busca na metade esquerda</span>
+
+    <span class="kw">retorne</span> -1                     <span class="cm">// não encontrado</span></pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">busca_binaria</span>(array, alvo):
+    low, high = <span class="nm">0</span>, len(array) - <span class="nm">1</span>
+
+    <span class="kw">while</span> low <= high:
+        mid = low + (high - low) // <span class="nm">2</span>
+
+        <span class="kw">if</span> array[mid] == alvo:
+            <span class="kw">return</span> mid
+        <span class="kw">elif</span> array[mid] < alvo:
+            low = mid + <span class="nm">1</span>
+        <span class="kw">else</span>:
+            high = mid - <span class="nm">1</span>
+
+    <span class="kw">return</span> -<span class="nm">1</span>
+
+<span class="cm"># Versão recursiva</span>
+<span class="kw">def</span> <span class="fn">busca_binaria_rec</span>(array, alvo, low=<span class="nm">0</span>, high=<span class="nm">None</span>):
+    <span class="kw">if</span> high <span class="kw">is</span> <span class="nm">None</span>: high = len(array) - <span class="nm">1</span>
+    <span class="kw">if</span> low > high: <span class="kw">return</span> -<span class="nm">1</span>
+    mid = low + (high - low) // <span class="nm">2</span>
+    <span class="kw">if</span> array[mid] == alvo: <span class="kw">return</span> mid
+    <span class="kw">if</span> array[mid] < alvo: <span class="kw">return</span> busca_binaria_rec(array, alvo, mid+<span class="nm">1</span>, high)
+    <span class="kw">return</span> busca_binaria_rec(array, alvo, low, mid-<span class="nm">1</span>)
+
+arr = [<span class="nm">2</span>,<span class="nm">5</span>,<span class="nm">8</span>,<span class="nm">12</span>,<span class="nm">16</span>,<span class="nm">23</span>,<span class="nm">38</span>,<span class="nm">45</span>,<span class="nm">56</span>,<span class="nm">72</span>]
+print(busca_binaria(arr, <span class="nm">23</span>))  <span class="cm"># 5</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public class</span> <span class="fn">BuscaBinaria</span> {
+    <span class="kw">public static int</span> <span class="fn">buscar</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> alvo) {
+        <span class="kw">int</span> low = <span class="nm">0</span>, high = arr.length - <span class="nm">1</span>;
+        <span class="kw">while</span> (low <= high) {
+            <span class="kw">int</span> mid = low + (high - low) / <span class="nm">2</span>;
+            <span class="kw">if</span> (arr[mid] == alvo)   <span class="kw">return</span> mid;
+            <span class="kw">if</span> (arr[mid] < alvo)    low = mid + <span class="nm">1</span>;
+            <span class="kw">else</span>                    high = mid - <span class="nm">1</span>;
+        }
+        <span class="kw">return</span> -<span class="nm">1</span>;
+    }
+    <span class="kw">public static void</span> <span class="fn">main</span>(String[] args) {
+        <span class="kw">int</span>[] arr = {<span class="nm">2</span>,<span class="nm">5</span>,<span class="nm">8</span>,<span class="nm">12</span>,<span class="nm">16</span>,<span class="nm">23</span>,<span class="nm">38</span>,<span class="nm">45</span>,<span class="nm">56</span>,<span class="nm">72</span>};
+        System.out.println(buscar(arr, <span class="nm">23</span>)); <span class="cm">// 5</span>
+    }
+}</pre>
+      </div>
+      <div id="tab-c" class="code-content">
+        <pre><span class="kw">int</span> <span class="fn">buscaBinaria</span>(<span class="kw">int</span>* arr, <span class="kw">int</span> n, <span class="kw">int</span> alvo) {
+    <span class="kw">int</span> low = <span class="nm">0</span>, high = n - <span class="nm">1</span>;
+    <span class="kw">while</span> (low <= high) {
+        <span class="kw">int</span> mid = low + (high - low) / <span class="nm">2</span>;
+        <span class="kw">if</span> (arr[mid] == alvo)  <span class="kw">return</span> mid;
+        <span class="kw">if</span> (arr[mid] < alvo)   low = mid + <span class="nm">1</span>;
+        <span class="kw">else</span>                   high = mid - <span class="nm">1</span>;
+    }
+    <span class="kw">return</span> -<span class="nm">1</span>;
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Busca Binária</p>
+  </footer>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function generateSteps(arr, target) {
+      const s = [];
+      const n = arr.length;
+      let low = 0, high = n - 1, comps = 0;
+      const dim = [];
+      s.push({ arr: [...arr], hl: { lowPtr: low, highPtr: high }, desc: `Iniciando: low=0, high=${high}`, detail: `Array ordenado com ${n} elementos. Buscando ${target}.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'low', val: low }, { label: 'high', val: high }] });
+      while (low <= high) {
+        const mid = Math.floor(low + (high - low) / 2);
+        comps++;
+        s.push({ arr: [...arr], hl: { low, high, mid, dim: [...dim], lowPtr: low, highPtr: high, midPtr: mid }, desc: `Calculando meio: mid = (${low}+${high})/2 = ${mid}`, detail: `array[${mid}] = ${arr[mid]}. Comparando com alvo ${target}.`, stats: [{ label: 'Comparações', val: comps }, { label: 'low', val: low }, { label: 'mid', val: mid }, { label: 'high', val: high }] });
+        if (arr[mid] === target) {
+          s.push({ arr: [...arr], hl: { found: mid, dim: [...dim] }, desc: `✅ Encontrado! array[${mid}] = ${arr[mid]} = ${target}`, detail: `Encontrado após ${comps} comparação(ões)! Índice: ${mid}.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Índice', val: mid }] });
+          return s;
+        }
+        if (arr[mid] < target) {
+          for (let i = low; i <= mid; i++) dim.push(i);
+          s.push({ arr: [...arr], hl: { dim: [...dim], lowPtr: mid + 1, highPtr: high }, desc: `array[${mid}]=${arr[mid]} < ${target}: buscar na metade DIREITA`, detail: `Descartamos índices 0..${mid}. Novo intervalo: [${mid + 1}, ${high}].`, stats: [{ label: 'Comparações', val: comps }, { label: 'low', val: mid + 1 }, { label: 'high', val: high }] });
+          low = mid + 1;
+        } else {
+          for (let i = mid; i <= high; i++) dim.push(i);
+          s.push({ arr: [...arr], hl: { dim: [...dim], lowPtr: low, highPtr: mid - 1 }, desc: `array[${mid}]=${arr[mid]} > ${target}: buscar na metade ESQUERDA`, detail: `Descartamos índices ${mid}..${n - 1}. Novo intervalo: [${low}, ${mid - 1}].`, stats: [{ label: 'Comparações', val: comps }, { label: 'low', val: low }, { label: 'high', val: mid - 1 }] });
+          high = mid - 1;
+        }
+      }
+      s.push({ arr: [...arr], hl: { notFound: [...Array(n).keys()] }, desc: `❌ Não encontrado. low(${low}) > high(${high}).`, detail: `${target} não existe no array após ${comps} comparações.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Resultado', val: 'Não encontrado' }] });
+      return s;
+    }
+
+    function rebuild() {
+      let arr = parseArray(document.getElementById('arr-input').value);
+      arr.sort((a, b) => a - b);
+      document.getElementById('arr-input').value = arr.join(', ');
+      const target = parseInt(document.getElementById('target-input').value);
+      if (!arr.length || isNaN(target)) return;
+      const steps = generateSteps(arr, target);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, step.hl);
+      };
+      vis.setSteps(steps);
+    }
+
+    function generate() {
+      const arr = [...new Set(randomArray(12, 1, 99))].sort((a, b) => a - b);
+      document.getElementById('arr-input').value = arr.join(', ');
+      document.getElementById('target-input').value = arr[Math.floor(Math.random() * arr.length)];
+      rebuild();
+    }
+
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis);
+      rebuild();
+    });
+
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

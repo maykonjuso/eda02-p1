@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Selection Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Selection Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🎖️ <span>Selection Sort</span></h1>
+      <p class="algo-subtitle">
+        A cada passagem, encontra o <strong>menor elemento</strong> da parte não ordenada
+        e o move para a posição correta. Faz exatamente <strong>n-1 trocas</strong> no total —
+        ótimo quando trocas são muito caras.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Todos os Casos</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n²)</div>
+        <div class="info-box-sub">Sempre faz n(n-1)/2 comparações</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Trocas</div>
+        <div class="info-box-value" style="color:var(--success)">O(n)</div>
+        <div class="info-box-sub">Exatamente n-1 trocas!</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--info)">O(1)</div>
+        <div class="info-box-sub">In-place</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔀</div>
+        <div class="info-box-title">Estabilidade</div>
+        <div class="info-box-value" style="color:var(--danger)">Instável</div>
+        <div class="info-box-sub">Troca pode desordenar iguais</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="29, 10, 14, 37, 13, 64, 27" style="width:240px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="1200"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Ordenado ✓
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--purple)"></div>Mínimo atual
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Trocando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-current)"></div>Posição de inserção
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong> para ver a seleção do mínimo a cada passagem.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Como Funciona</div>
+        <ol class="steps-list">
+          <li>Para <code>i = 0</code> até <code>n-2</code>: início da parte não-ordenada.</li>
+          <li>Assuma <code>minIdx = i</code> (posição do mínimo atual).</li>
+          <li>Varredura: para <code>j = i+1</code> até <code>n-1</code>, se <code>arr[j] &lt; arr[minIdx]</code>,
+            atualiza <code>minIdx = j</code>.</li>
+          <li>Após a varredura, <code>minIdx</code> aponta para o menor elemento.</li>
+          <li>Troca <code>arr[i]</code> ↔ <code>arr[minIdx]</code>.</li>
+          <li>Agora <code>arr[0..i]</code> está ordenado. Avança <code>i</code>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Vantagem Única: Poucas Trocas</div>
+        <div class="callout callout-success">
+          <div class="callout-icon">🏆</div>
+          <div class="callout-text"><strong>Apenas n-1 trocas</strong>: Selection Sort faz exatamente uma troca por
+            passagem. Para n=1000: <strong>999 trocas</strong> vs. Bubble Sort que pode fazer até <strong>~500.000
+              trocas</strong>. Ideal quando gravações (writes) são muito caras (ex: memória flash).</div>
+        </div>
+        <div class="callout callout-warn" style="margin-top:8px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Instabilidade</strong>: A troca de longa distância pode fazer elementos
+            iguais mudarem de ordem relativa. Ex: [3a, 3b, 1] → seleciona 1, troca com 3a → [1, 3b, 3a].</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Selection Sort</div>
+
+      <h3>1. Princípio Fundamental</h3>
+      <p>O Selection Sort divide o array em duas partes: uma <strong>parte ordenada</strong> (prefixo, cresce da
+        esquerda) e uma <strong>parte não-ordenada</strong> (sufixo, encolhe). A cada passagem, encontra o
+        <em>mínimo</em> da parte não-ordenada e o coloca ao final da parte ordenada com uma única troca.</p>
+      <p>O nome "selection" vem exatamente disso: a cada iteração, <em>seleciona</em> o menor elemento da região
+        não-ordenada.</p>
+
+      <h3>2. Invariante do Laço</h3>
+      <div class="invariant-box">
+        <div class="inv-label">Invariante (após i-ésima iteração do laço externo)</div>
+        <div class="inv-text">
+          O subarray <code>arr[0..i-1]</code> contém os i menores elementos do array original, em ordem crescente, em
+          suas posições finais definitivas.<br>
+          <strong>Inicialização:</strong> i=0 → subarray vazio, trivialmente correto.<br>
+          <strong>Manutenção:</strong> na iteração i, encontramos minIdx tal que arr[minIdx] é o menor de arr[i..n-1].
+          Como arr[0..i-1] já contém os i menores, arr[minIdx] é o (i+1)-ésimo menor do array todo. Trocamos arr[i] ↔
+          arr[minIdx], expandindo a parte ordenada.<br>
+          <strong>Terminação:</strong> após n-1 iterações, arr[0..n-2] está ordenado; arr[n-1] é automaticamente o maior
+          — correto.
+        </div>
+      </div>
+
+      <h3>3. Contagem Exata de Operações</h3>
+      <div class="derivation">
+        Passagem i (de 0 a n-2): (n-1-i) comparações para encontrar mínimo<br>
+        Total de comparações = (n-1) + (n-2) + ... + 1<br>
+        <span class="d-step">= n(n-1)/2</span>
+        <span class="d-result">= O(n²) — independente da entrada!</span>
+        <br>
+        Total de trocas = exatamente n-1 (uma por passagem)<br>
+        <span class="d-result">= O(n) — muito menor que Bubble Sort!</span>
+      </div>
+      <p><strong>Importante:</strong> o número de comparações é <em>sempre</em> n(n-1)/2, independentemente se o array
+        está ordenado, invertido ou aleatório. O Selection Sort não consegue "detectar" que o array já está ordenado (ao
+        contrário do Insertion/Bubble com otimização).</p>
+
+      <h3>4. Rastreamento Completo — Array [29, 10, 14, 37, 13]</h3>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Iter.</th>
+              <th>Subarray não-ordenado</th>
+              <th>Mínimo encontrado</th>
+              <th>Troca</th>
+              <th>Estado após troca</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>[29, 10, 14, 37, 13]</td>
+              <td>10 (idx=1)</td>
+              <td>arr[0]↔arr[1]</td>
+              <td>[<b>10</b>, 29, 14, 37, 13]</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>[29, 14, 37, 13]</td>
+              <td>13 (idx=4)</td>
+              <td>arr[1]↔arr[4]</td>
+              <td>[10, <b>13</b>, 14, 37, 29]</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>[14, 37, 29]</td>
+              <td>14 (idx=2, já lá)</td>
+              <td>Nenhuma</td>
+              <td>[10, 13, <b>14</b>, 37, 29]</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>[37, 29]</td>
+              <td>29 (idx=4)</td>
+              <td>arr[3]↔arr[4]</td>
+              <td>[10, 13, 14, <b>29</b>, 37]</td>
+            </tr>
+            <tr class="ok-row">
+              <td>—</td>
+              <td>[37]</td>
+              <td>—</td>
+              <td>—</td>
+              <td>[10, 13, 14, 29, <b>37</b>] ✓</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Total: 4+3+2+1 = 10 comparações (n(n-1)/2 = 5×4/2 = 10). Apenas 3 trocas reais (poderíamos ter 4, mas na
+        iteração 2 o mínimo já estava no lugar).</p>
+
+      <h3>5. A Vantagem Única: O Menor Número de Trocas</h3>
+      <p>Com exatamente <strong>n-1 trocas no pior caso</strong>, o Selection Sort é o melhor algoritmo quadrático
+        quando as trocas (writes) são extremamente caras em relação às leituras. Cenários práticos:</p>
+      <ul>
+        <li><strong>Memória flash/EEPROM:</strong> cada escrita degrada fisicamente o chip. Minimizar trocas prolonga a
+          vida útil do hardware.</li>
+        <li><strong>Objetos grandes em disco:</strong> mover um objeto de 1GB requer I/O massivo. Fazer apenas n-1
+          movimentos é muito melhor que Bubble Sort.</li>
+        <li><strong>Ordenação parcial:</strong> se você precisa apenas dos k menores elementos (Selection Sort
+          "parcial"), a complexidade é O(k×n) vs O(n log n) do sort completo — vantajoso para k pequeno.</li>
+      </ul>
+
+      <h3>6. Instabilidade — Exemplo Concreto</h3>
+      <p>O Selection Sort é <strong>instável</strong>: elementos iguais podem ter sua ordem relativa invertida pela
+        troca de longa distância. Exemplo:</p>
+      <div class="formula-box" style="font-size:.82rem">
+        Array com pares (valor, rótulo): [(3,a), (3,b), (1,c)]<br>
+        Iter 0: mínimo = (1,c) no índice 2. Troca arr[0] ↔ arr[2]:<br>
+        → [(1,c), (3,b), (3,a)]
+        <span class="note">(3,a) e (3,b) inverteram! Em uma ordenação estável, (3,a) deveria continuar antes de
+          (3,b).</span>
+      </div>
+
+      <h3>7. Variantes</h3>
+      <div class="two-panel">
+        <div>
+          <p><strong>Double Selection Sort:</strong> encontra simultaneamente o mínimo E o máximo a cada passagem,
+            posicionando ambos. Reduz o número de passagens para n/2, mas o número de comparações por passagem aumenta —
+            complexidade geral permanece O(n²).</p>
+        </div>
+        <div>
+          <p><strong>Selection Sort com Heap (Heap Sort):</strong> substituir a busca linear do mínimo por uma estrutura
+            heap que dá o mínimo em O(log n). Resultado: O(n log n) — é exatamente o Heap Sort! O Selection Sort é o
+            "esqueleto conceitual" do Heap Sort.</p>
+        </div>
+      </div>
+
+      <h3>8. Por Que o Selection Sort Sempre Faz n(n-1)/2 Comparações?</h3>
+      <p>Mesmo que o array já esteja ordenado, o Selection Sort precisa varrer todo o subarray restante para
+        <em>confirmar</em> que o elemento atual é de fato o mínimo. Não há como saber se há um elemento menor adiante
+        sem verificar todos eles. Esta é a razão fundamental pela qual ele não pode melhorar para O(n) no melhor caso
+        como faz o Insertion Sort ou Bubble Sort otimizado.</p>
+
+      <h3>9. Comparação Detalhada de Writes</h3>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Algoritmo</th>
+              <th>Writes (trocas×3)</th>
+              <th>Melhor caso writes</th>
+              <th>Pior caso writes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Bubble Sort</td>
+              <td>3×n(n-1)/2</td>
+              <td class="best">0</td>
+              <td class="worst">3n(n-1)/2 ≈ 1.5n²</td>
+            </tr>
+            <tr class="ok-row">
+              <td><strong>Selection Sort</strong></td>
+              <td><strong>3×(n-1)</strong></td>
+              <td class="best">3(n-1)</td>
+              <td class="best">3(n-1)</td>
+            </tr>
+            <tr>
+              <td>Insertion Sort</td>
+              <td>1 por desloc.</td>
+              <td class="best">0</td>
+              <td class="avg">n(n-1)/2</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Para n=1000: Selection Sort faz 2997 writes vs 1.499.499 do Bubble Sort no pior caso. Diferença de 500x!</p>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+        <button class="code-tab" onclick="showTab('c')">C</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">selectionSort</span>(arr):
+    n ← comprimento(arr)
+    <span class="kw">para</span> i <span class="kw">de</span> 0 <span class="kw">até</span> n-2:
+        minIdx ← i
+        <span class="cm">// Encontrar o mínimo na parte não-ordenada</span>
+        <span class="kw">para</span> j <span class="kw">de</span> i+1 <span class="kw">até</span> n-1:
+            <span class="kw">se</span> arr[j] < arr[minIdx]:
+                minIdx ← j
+        <span class="cm">// Colocar o mínimo na posição correta</span>
+        <span class="kw">se</span> minIdx ≠ i:
+            trocar(arr[i], arr[minIdx])
+    <span class="kw">retorne</span> arr</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">selection_sort</span>(arr):
+    n = len(arr)
+    <span class="kw">for</span> i <span class="kw">in</span> range(n - <span class="nm">1</span>):
+        min_idx = i
+        <span class="kw">for</span> j <span class="kw">in</span> range(i + <span class="nm">1</span>, n):
+            <span class="kw">if</span> arr[j] < arr[min_idx]:
+                min_idx = j
+        <span class="kw">if</span> min_idx != i:
+            arr[i], arr[min_idx] = arr[min_idx], arr[i]
+    <span class="kw">return</span> arr
+
+arr = [<span class="nm">29</span>, <span class="nm">10</span>, <span class="nm">14</span>, <span class="nm">37</span>, <span class="nm">13</span>]
+print(selection_sort(arr))  <span class="cm"># [10, 13, 14, 29, 37]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">selectionSort</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i < n - <span class="nm">1</span>; i++) {
+        <span class="kw">int</span> minIdx = i;
+        <span class="kw">for</span> (<span class="kw">int</span> j = i + <span class="nm">1</span>; j < n; j++) {
+            <span class="kw">if</span> (arr[j] < arr[minIdx])
+                minIdx = j;
+        }
+        <span class="kw">if</span> (minIdx != i) {
+            <span class="kw">int</span> tmp = arr[i];
+            arr[i] = arr[minIdx];
+            arr[minIdx] = tmp;
+        }
+    }
+}</pre>
+      </div>
+      <div id="tab-c" class="code-content">
+        <pre><span class="kw">void</span> <span class="fn">selectionSort</span>(<span class="kw">int</span>* arr, <span class="kw">int</span> n) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i < n - <span class="nm">1</span>; i++) {
+        <span class="kw">int</span> minIdx = i;
+        <span class="kw">for</span> (<span class="kw">int</span> j = i+<span class="nm">1</span>; j < n; j++)
+            <span class="kw">if</span> (arr[j] < arr[minIdx]) minIdx = j;
+        <span class="kw">if</span> (minIdx != i) {
+            <span class="kw">int</span> tmp = arr[i];
+            arr[i] = arr[minIdx];
+            arr[minIdx] = tmp;
+        }
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Selection Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function generateSteps(arr) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      let comps = 0, swaps = 0;
+      const sorted = [];
+      s.push({ arr: [...a], hl: {}, desc: 'Array inicial.', detail: `${n} elementos. Selection Sort encontrará o mínimo a cada passagem.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Trocas', val: 0 }] });
+      for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+        s.push({ arr: [...a], hl: { current: [i], sorted: [...sorted] }, desc: `Passagem ${i + 1}: buscando mínimo a partir de índice ${i}. Mínimo temporário: a[${i}]=${a[i]}`, detail: `Vamos escanear a[${i}..${n - 1}].`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }, { label: 'Min idx', val: i }] });
+        for (let j = i + 1; j < n; j++) {
+          comps++;
+          s.push({ arr: [...a], hl: { comparing: [j], pivot: minIdx, sorted: [...sorted], current: [i] }, desc: `Comparando a[${j}]=${a[j]} com mínimo atual a[${minIdx}]=${a[minIdx]}`, detail: `${a[j]} ${a[j] < a[minIdx] ? '<' : '≥'} ${a[minIdx]} → ${a[j] < a[minIdx] ? `Novo mínimo: a[${j}]=${a[j]}` : 'mínimo não muda'}`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }, { label: 'Min idx', val: minIdx }] });
+          if (a[j] < a[minIdx]) minIdx = j;
+        }
+        s.push({ arr: [...a], hl: { pivot: minIdx, current: [i], sorted: [...sorted] }, desc: `Mínimo encontrado: a[${minIdx}]=${a[minIdx]}. ${minIdx !== i ? `Trocando com a[${i}]=${a[i]}.` : 'Já está na posição!'}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+        if (minIdx !== i) {
+          [a[i], a[minIdx]] = [a[minIdx], a[i]];
+          swaps++;
+          s.push({ arr: [...a], hl: { swapping: [i, minIdx], sorted: [...sorted] }, desc: `↕ Troca realizada! a[${i}]=${a[i]} ↔ a[${minIdx}]=${a[minIdx]}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+        }
+        sorted.push(i);
+        s.push({ arr: [...a], hl: { sorted: [...sorted] }, desc: `✓ Posição [${i}] = ${a[i]} está definitivamente na posição correta.`, detail: `Parte ordenada: arr[0..${i}] = [${a.slice(0, i + 1).join(', ')}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+      }
+      sorted.push(n - 1);
+      s.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, desc: '✅ Array completamente ordenado!', detail: `Total: ${comps} comparações, ${swaps} trocas.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+      return s;
+    }
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      if (!arr.length) return;
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => drawArrayBars(ctx, step.arr, step.hl);
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(10, 5, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

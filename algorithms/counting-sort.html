@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Counting Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Counting Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔢 <span>Counting Sort</span></h1>
+      <p class="algo-subtitle">
+        Ordena contando ocorrências de cada valor (sem comparar elementos entre si!).
+        <strong>O(n+k) linear</strong> onde k é o intervalo de valores.
+        Perfeito para inteiros pequenos, muito usado como subrotina do Radix Sort.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Tempo</div>
+        <div class="info-box-value" style="color:var(--success)">O(n+k)</div>
+        <div class="info-box-sub">n elementos, k intervalo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n+k)</div>
+        <div class="info-box-sub">Array de contagem + saída</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim</div>
+        <div class="info-box-sub">Com acumulação correta</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔢</div>
+        <div class="info-box-title">Comparações</div>
+        <div class="info-box-value" style="color:var(--success)">Zero!</div>
+        <div class="info-box-sub">Não compara elementos</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização das 3 Fases</div>
+      <div class="viz-controls">
+        <label>Array (inteiros ≥0): <input type="text" id="arr-input" value="4, 2, 2, 8, 3, 3, 1, 4, 9, 3"
+            style="width:280px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="900"></label>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">Array de entrada (input):</div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Array de contagem (count[]):</div>
+      <div class="canvas-container"><canvas id="count-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Array de saída (output[]):</div>
+      <div class="canvas-container"><canvas id="output-canvas"></canvas></div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">3 fases: <strong>1) Contar</strong> ocorrências → <strong>2) Acumular</strong> prefixos →
+          <strong>3) Distribuir</strong> para saída.
+        </div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">3 Fases do Counting Sort</div>
+        <ol class="steps-list">
+          <li><strong>Contar:</strong> para cada elemento <code>x</code> do input, incrementa <code>count[x]++</code>.
+          </li>
+          <li><strong>Acumular (prefixo):</strong> <code>count[i] += count[i-1]</code>. Agora <code>count[i]</code> =
+            número de elementos ≤ i.</li>
+          <li><strong>Distribuir (estável):</strong> percorre o input de trás para frente. Para cada <code>x</code>:
+            <code>output[count[x]-1] = x</code>, depois <code>count[x]--</code>.
+          </li>
+          <li>Copia output de volta ao array original.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Quando Usar</div>
+        <div class="callout callout-success">
+          <div class="callout-icon">✅</div>
+          <div class="callout-text"><strong>Ideal para:</strong> notas de 0-100, idades 0-150, contagem de frequência de
+            letras, qualquer inteiro com intervalo conhecido e pequeno (k = O(n)).</div>
+        </div>
+        <div class="callout callout-warn" style="margin-top:8px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Não usar quando:</strong> k >> n (ex: ordenar 100 números entre 0 e 10⁹ —
+            precisaria de 10⁹ de memória). Não funciona diretamente com floats ou strings.</div>
+        </div>
+      </div>
+    </div>
+
+  <div class="teoria">
+    <h2>Teoria Aprofundada — Counting Sort</h2>
+
+    <h3>1. Quebrando o Limite Ω(n log n)</h3>
+    <p>O Teorema do Limite Inferior prova que <em>qualquer algoritmo baseado em comparações</em> precisa de Ω(n log n) comparações. Counting Sort escapa desse limite porque <strong>não usa comparações</strong> — usa aritmética de índices para posicionar elementos diretamente.</p>
+    <div class="callout callout-info">
+      <div class="callout-icon">🔬</div>
+      <div class="callout-text">O limite Ω(n log n) se aplica apenas a algoritmos que distinguem elementos exclusivamente por comparações (<em>comparison-based</em>). Counting Sort usa a propriedade numérica dos valores como índices, escapando da árvore de decisão binária do teorema.</div>
+    </div>
+
+    <h3>2. Análise Formal das 3 Fases</h3>
+    <p>Seja n = número de elementos, k = intervalo de valores (max − min + 1):</p>
+    <table class="trace-table">
+      <tr><th>Fase</th><th>Operação</th><th>Custo</th><th>Memória Usada</th></tr>
+      <tr><td>1. Contar</td><td>count[x]++ para cada x ∈ input</td><td>O(n)</td><td>count[0..k−1]: O(k)</td></tr>
+      <tr><td>Inicialização count</td><td>Zera count[0..k−1]</td><td>O(k)</td><td>—</td></tr>
+      <tr><td>2. Acumular</td><td>count[i] += count[i−1] para i = 1..k−1</td><td>O(k)</td><td>—</td></tr>
+      <tr><td>3. Distribuir</td><td>output[--count[x]] = input[i] (de trás para frente)</td><td>O(n)</td><td>output[0..n−1]: O(n)</td></tr>
+      <tr><td>4. Copiar</td><td>input[i] = output[i]</td><td>O(n)</td><td>—</td></tr>
+      <tr><td><strong>Total</strong></td><td>—</td><td><strong>O(n+k)</strong></td><td><strong>O(n+k)</strong></td></tr>
+    </table>
+
+    <h3>3. Traço Manual Completo</h3>
+    <p>Array: <code>[4, 2, 2, 8, 3, 3, 1]</code>, k=9 (valores 0–8)</p>
+    <table class="trace-table">
+      <tr><th>Fase</th><th>Detalhe</th><th>Estado dos arrays</th></tr>
+      <tr><td rowspan="7">Fase 1: Contar</td><td>input[0]=4 → count[4]++</td><td>count: [0,0,0,0,<strong>1</strong>,0,0,0,0]</td></tr>
+      <tr><td>input[1]=2 → count[2]++</td><td>count: [0,0,<strong>1</strong>,0,1,0,0,0,0]</td></tr>
+      <tr><td>input[2]=2 → count[2]++</td><td>count: [0,0,<strong>2</strong>,0,1,0,0,0,0]</td></tr>
+      <tr><td>input[3]=8 → count[8]++</td><td>count: [0,0,2,0,1,0,0,0,<strong>1</strong>]</td></tr>
+      <tr><td>input[4]=3 → count[3]++</td><td>count: [0,0,2,<strong>1</strong>,1,0,0,0,1]</td></tr>
+      <tr><td>input[5]=3 → count[3]++</td><td>count: [0,0,2,<strong>2</strong>,1,0,0,0,1]</td></tr>
+      <tr><td>input[6]=1 → count[1]++</td><td>count: [0,<strong>1</strong>,2,2,1,0,0,0,1]</td></tr>
+      <tr><td rowspan="3">Fase 2: Acumular</td><td>count[1]+=count[0]: 1+0=1</td><td>count: [0,<strong>1</strong>,2,2,1,0,0,0,1]</td></tr>
+      <tr><td>count[2]+=count[1]: 2+1=3</td><td>count: [0,1,<strong>3</strong>,2,1,0,0,0,1]</td></tr>
+      <tr><td>...continua até count = [0,1,3,5,6,6,6,6,7]</td><td>count[i] = posição após o último i no output</td></tr>
+      <tr><td rowspan="4">Fase 3: Distribuir (de trás para frente)</td><td>input[6]=1: output[--count[1]]=output[0]=1</td><td>output: [<strong>1</strong>,_,_,_,_,_,_]</td></tr>
+      <tr><td>input[5]=3: output[--count[3]]=output[4]=3</td><td>output: [1,_,_,_,<strong>3</strong>,_,_]</td></tr>
+      <tr><td>input[4]=3: output[--count[3]]=output[3]=3</td><td>output: [1,_,_,<strong>3</strong>,3,_,_]</td></tr>
+      <tr><td>...continua → output final: [1,2,2,3,3,4,8] ✓</td><td>Ordem original de iguais preservada!</td></tr>
+    </table>
+
+    <h3>4. Por que Percorrer de Trás para Frente Garante Estabilidade?</h3>
+    <p>A chave da estabilidade está em percorrer o input de trás para frente na fase 3:</p>
+    <div class="callout callout-success">
+      <div class="callout-icon">✅</div>
+      <div class="callout-text"><strong>Prova informal:</strong> Considere dois elementos iguais v em posições i &lt; j no input. Ao percorrer de trás para frente, processamos j primeiro (output[count[v]-1] = v, decrementa count[v]), depois i (output[count[v]-1] = v, novamente). Como decrementamos, o segundo (i) fica em posição MENOR que o primeiro (j) no output → i fica antes de j → ordem original preservada. ✓</div>
+    </div>
+    <p>Se percorrêssemos da frente para trás, a ordem seria invertida e o algoritmo seria instável.</p>
+
+    <h3>5. Counting Sort Generalizado (com offset)</h3>
+    <p>Para valores não começando em 0 (ex: min=5, max=100):</p>
+    <div class="formula-box">
+      offset = min(input)<br>
+      k = max(input) − min(input) + 1<br>
+      count[input[i] − offset]++ (mapeia valores para índices 0..k−1)<br>
+      Custo: O(n) para encontrar min/max + O(n+k) para o sort = O(n+k)
+    </div>
+
+    <h3>6. Counting Sort com Valores Negativos</h3>
+    <p>Funciona igualmente com negativos — basta ajustar o offset:</p>
+    <div class="formula-box">
+      Para valores em [min, max] (min pode ser negativo):<br>
+      offset = −min (torna tudo não-negativo)<br>
+      count[v + offset]++ para cada v<br>
+      Na distribuição: output[i] = (índice no count) − offset
+    </div>
+
+    <h3>7. Análise Comparativa: Quando é Melhor que O(n log n)?</h3>
+    <p>Counting Sort é melhor que algoritmos de comparação quando k = O(n):</p>
+    <table class="trace-table">
+      <tr><th>k (intervalo)</th><th>n (elementos)</th><th>Counting Sort</th><th>Quick Sort</th><th>Veredito</th></tr>
+      <tr><td>100 (0–99)</td><td>1.000</td><td>O(1100)</td><td>O(10.000)</td><td class="best">Counting ✓</td></tr>
+      <tr><td>1.000</td><td>1.000</td><td>O(2.000)</td><td>O(10.000)</td><td class="best">Counting ✓</td></tr>
+      <tr><td>100.000</td><td>1.000</td><td>O(101.000)</td><td>O(10.000)</td><td class="worst">Quick Sort ✓</td></tr>
+      <tr><td>n (valores aleatórios)</td><td>n</td><td>O(2n)</td><td>O(n log n)</td><td class="best">Counting ✓ (só um pouco)</td></tr>
+      <tr><td>n²</td><td>n</td><td>O(n²)</td><td>O(n log n)</td><td class="worst">Quick Sort ✓</td></tr>
+    </table>
+    <p><strong>Regra prática:</strong> Use Counting Sort quando k ≤ 10·n.</p>
+
+    <h3>8. Counting Sort como Subrotina do Radix Sort</h3>
+    <p>O uso mais importante do Counting Sort é como subrotina estável do Radix Sort. Para ordenar por um dígito específico (base b):</p>
+    <div class="formula-box">
+      k = b (número de dígitos possíveis na base b)<br>
+      Para Radix Sort decimal: k = 10 (dígitos 0–9)<br>
+      Para Radix Sort binário: k = 2 (bits 0–1)<br>
+      Custo por passe: O(n + b)<br>
+      Número de passes: d = ⌈log_b(max)⌉<br>
+      Custo total Radix: O(d · (n + b)) = O((n + b) · log_b(max))
+    </div>
+    <p>A estabilidade do Counting Sort é <em>crítica</em> para que o Radix Sort funcione corretamente: se a ordenação por dígito não fosse estável, ordenações por dígitos mais significativos poderiam desfazer o trabalho de dígitos menos significativos.</p>
+
+    <h3>9. Variante: Counting Sort In-Place (não estável)</h3>
+    <p>Uma versão in-place que não precisa do array de saída existe, mas não é estável:</p>
+    <ol>
+      <li>Conta ocorrências → count[v]</li>
+      <li>Para cada valor v: coloca count[v] cópias de v no array, em sequência</li>
+      <li>Custo: O(n+k), espaço: O(k) (sem o array de saída)</li>
+    </ol>
+    <div class="callout callout-warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-text">Esta versão só funciona para arrays de valores simples (inteiros). Se os elementos tiverem dados associados (ex: nome além da idade), perderíamos esses dados. A versão estável com array de saída é necessária quando elementos têm informação adicional.</div>
+    </div>
+
+    <h3>10. Counting Sort e Análise de Complexidade de Espaço</h3>
+    <div class="two-panel">
+      <div>
+        <strong>Espaço O(n+k):</strong>
+        <ul>
+          <li>count[0..k−1]: k inteiros</li>
+          <li>output[0..n−1]: n elementos</li>
+          <li>Total: k + n → O(n + k)</li>
+          <li>Para k = O(n): O(n) espaço extra</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Quando k >> n:</strong>
+        <ul>
+          <li>Para n=100, k=10⁹: precisa de 4 GB só para count[]</li>
+          <li>Solução: usar hash table para count (perde localidade)</li>
+          <li>Ou usar Radix Sort com base menor</li>
+          <li>Ou simplesmente usar Quick Sort</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">countingSort</span>(arr):
+    n ← comprimento(arr)
+    k ← máximo(arr)
+
+    <span class="cm">// Fase 1: Contar ocorrências</span>
+    count ← array de zeros, tamanho k+1
+    <span class="kw">para cada</span> x <span class="kw">em</span> arr:
+        count[x] ← count[x] + 1
+
+    <span class="cm">// Fase 2: Acumular prefixos</span>
+    <span class="kw">para</span> i <span class="kw">de</span> 1 <span class="kw">até</span> k:
+        count[i] ← count[i] + count[i-1]
+
+    <span class="cm">// Fase 3: Distribuir (de trás para frente = estável)</span>
+    output ← array de zeros, tamanho n
+    <span class="kw">para</span> i <span class="kw">de</span> n-1 <span class="kw">até</span> 0 (decrescendo):
+        x ← arr[i]
+        output[count[x] - 1] ← x
+        count[x] ← count[x] - 1
+
+    <span class="cm">// Copiar output para arr</span>
+    <span class="kw">para</span> i <span class="kw">de</span> 0 <span class="kw">até</span> n-1:
+        arr[i] ← output[i]
+
+    <span class="kw">retorne</span> arr</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">counting_sort</span>(arr):
+    <span class="kw">if not</span> arr: <span class="kw">return</span> arr
+    k = max(arr)
+    n = len(arr)
+
+    <span class="cm"># Fase 1: Contar</span>
+    count = [<span class="nm">0</span>] * (k + <span class="nm">1</span>)
+    <span class="kw">for</span> x <span class="kw">in</span> arr:
+        count[x] += <span class="nm">1</span>
+
+    <span class="cm"># Fase 2: Acumular prefixos</span>
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, k + <span class="nm">1</span>):
+        count[i] += count[i - <span class="nm">1</span>]
+
+    <span class="cm"># Fase 3: Distribuir (de trás para frente)</span>
+    output = [<span class="nm">0</span>] * n
+    <span class="kw">for</span> i <span class="kw">in</span> range(n - <span class="nm">1</span>, -<span class="nm">1</span>, -<span class="nm">1</span>):
+        x = arr[i]
+        output[count[x] - <span class="nm">1</span>] = x
+        count[x] -= <span class="nm">1</span>
+
+    <span class="kw">return</span> output
+
+arr = [<span class="nm">4</span>, <span class="nm">2</span>, <span class="nm">2</span>, <span class="nm">8</span>, <span class="nm">3</span>, <span class="nm">3</span>, <span class="nm">1</span>]
+print(counting_sort(arr))  <span class="cm"># [1, 2, 2, 3, 3, 4, 8]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">countingSort</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">int</span> k = Arrays.stream(arr).max().getAsInt();
+
+    <span class="kw">int</span>[] count = <span class="kw">new int</span>[k + <span class="nm">1</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> x : arr) count[x]++;
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i <= k; i++) count[i] += count[i-<span class="nm">1</span>];
+
+    <span class="kw">int</span>[] output = <span class="kw">new int</span>[n];
+    <span class="kw">for</span> (<span class="kw">int</span> i = n-<span class="nm">1</span>; i >= <span class="nm">0</span>; i--) {
+        output[--count[arr[i]]] = arr[i];
+    }
+    System.arraycopy(output, <span class="nm">0</span>, arr, <span class="nm">0</span>, n);
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Counting Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    let currentCountArr = [], currentOutputArr = [];
+
+    function drawCountCanvas(countArr, hlIdx = -1) {
+      const canvas = document.getElementById('count-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = 120;
+      const n = countArr.length;
+      if (!n) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const bW = canvas.width / n;
+      const maxV = Math.max(...countArr, 1);
+      countArr.forEach((v, i) => {
+        const bH = Math.max(4, (v / maxV) * 70);
+        const x = i * bW;
+        const y = 80 - bH;
+        ctx.fillStyle = i === hlIdx ? C.compare : '#1e3a5f';
+        ctx.strokeStyle = i === hlIdx ? C.compare : '#2563eb';
+        ctx.lineWidth = 1;
+        const g = ctx.createLinearGradient(x, y, x, y + bH);
+        g.addColorStop(0, i === hlIdx ? C.compare : '#3b82f6');
+        g.addColorStop(1, i === hlIdx ? C.compare + '88' : '#1d4ed888');
+        ctx.fillStyle = g;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x + 1, y, bW - 2, bH, [2, 2, 0, 0]); ctx.fill(); }
+        else ctx.fillRect(x + 1, y, bW - 2, bH);
+        ctx.fillStyle = C.text; ctx.font = `bold ${Math.min(11, bW * 0.5)}px monospace`; ctx.textAlign = 'center';
+        ctx.fillText(v, x + bW / 2, y - 4);
+        ctx.fillStyle = C.muted; ctx.font = `${Math.min(9, bW * 0.4)}px monospace`;
+        ctx.fillText(i, x + bW / 2, 100);
+      });
+      ctx.fillStyle = C.muted; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+      ctx.fillText('count[]:', 4, 112);
+    }
+
+    function drawOutputCanvas(outArr, hlIdx = -1) {
+      const canvas = document.getElementById('output-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = 80;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const n = outArr.length;
+      if (!n) return;
+      const bW = canvas.width / n;
+      outArr.forEach((v, i) => {
+        const x = i * bW;
+        const isEmpty = v === null || v === undefined;
+        ctx.fillStyle = isEmpty ? '#1a1a2e' : (i === hlIdx ? C.found : '#064e3b');
+        ctx.strokeStyle = isEmpty ? '#374151' : (i === hlIdx ? C.found : C.found + '88');
+        ctx.lineWidth = 1;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x + 1, 10, bW - 2, 45, [4]); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillRect(x + 1, 10, bW - 2, 45); ctx.strokeRect(x + 1, 10, bW - 2, 45); }
+        if (!isEmpty) {
+          ctx.fillStyle = C.text; ctx.font = `bold ${Math.min(12, bW * 0.45)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(v, x + bW / 2, 32); ctx.textBaseline = 'alphabetic';
+        }
+        ctx.fillStyle = C.muted; ctx.font = `${Math.min(9, bW * 0.35)}px monospace`; ctx.textAlign = 'center';
+        ctx.fillText(i, x + bW / 2, 68);
+      });
+    }
+
+    function generateSteps(arr) {
+      const s = [];
+      const n = arr.length;
+      const k = Math.max(...arr);
+      const count = new Array(k + 1).fill(0);
+      const output = new Array(n).fill(null);
+      let phase = 1;
+
+      s.push({ arr: [...arr], count: [...count], output: [...output], hl: {}, hlC: -1, hlO: -1, desc: 'Array inicial. 3 fases: Contar → Acumular → Distribuir.', detail: `n=${n} elementos, k (máximo)=${k}, array de contagem tem tamanho ${k + 1}.`, stats: [{ label: 'Fase', val: 'Início' }, { label: 'n', val: n }, { label: 'k (max)', val: k }] });
+
+      // Fase 1: contar
+      s.push({ arr: [...arr], count: [...count], output: [...output], hl: {}, hlC: -1, hlO: -1, desc: '--- FASE 1: Contando ocorrências ---', detail: `Para cada arr[i], incrementamos count[arr[i]]++.`, stats: [{ label: 'Fase', val: '1 - Contar' }] });
+      for (let i = 0; i < n; i++) {
+        const x = arr[i];
+        count[x]++;
+        s.push({ arr: [...arr], count: [...count], output: [...output], hl: { comparing: [i] }, hlC: x, hlO: -1, desc: `count[${x}]++ = ${count[x]}. (arr[${i}] = ${x})`, detail: ``, stats: [{ label: 'Fase', val: '1 - Contar' }, { label: 'Elemento', val: x }, { label: 'count[' + x + ']', val: count[x] }] });
+      }
+
+      // Fase 2: acumular
+      s.push({ arr: [...arr], count: [...count], output: [...output], hl: {}, hlC: -1, hlO: -1, desc: '--- FASE 2: Acumulando prefixos ---', detail: `count[i] += count[i-1]. Ao final, count[i] = número de elementos ≤ i.`, stats: [{ label: 'Fase', val: '2 - Acumular' }] });
+      for (let i = 1; i <= k; i++) {
+        count[i] += count[i - 1];
+        s.push({ arr: [...arr], count: [...count], output: [...output], hl: {}, hlC: i, hlO: -1, desc: `count[${i}] = count[${i}] + count[${i - 1}] = ${count[i]}`, detail: `Agora count[${i}] = número de elementos ≤ ${i}.`, stats: [{ label: 'Fase', val: '2 - Acumular' }, { label: 'i', val: i }, { label: 'count[' + i + ']', val: count[i] }] });
+      }
+
+      // Fase 3: distribuir (de trás para frente para estabilidade)
+      s.push({ arr: [...arr], count: [...count], output: [...output], hl: {}, hlC: -1, hlO: -1, desc: '--- FASE 3: Distribuindo (de trás para frente) ---', detail: `output[count[x]-1] = x; count[x]--. Percorremos o input de trás para frente (estabilidade).`, stats: [{ label: 'Fase', val: '3 - Distribuir' }] });
+      for (let i = n - 1; i >= 0; i--) {
+        const x = arr[i];
+        const pos = count[x] - 1;
+        output[pos] = x;
+        count[x]--;
+        s.push({ arr: [...arr], count: [...count], output: [...output], hl: { comparing: [i] }, hlC: x, hlO: pos, desc: `arr[${i}]=${x}: output[${pos}] = ${x}. count[${x}]→${count[x]}`, detail: `count[${x}]-1=${pos} é a posição no output.`, stats: [{ label: 'Fase', val: '3 - Distribuir' }, { label: 'Elemento', val: x }, { label: 'Posição saída', val: pos }] });
+      }
+      s.push({ arr: [...output], count: [...count], output: [...output], hl: { sorted: [...Array(n).keys()] }, hlC: -1, hlO: -1, desc: '✅ Counting Sort concluído!', detail: `Output: [${output.join(', ')}]`, stats: [{ label: 'Fase', val: 'Concluído' }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value).filter(x => x >= 0);
+      if (!arr.length) return;
+      currentCountArr = new Array(Math.max(...arr) + 1).fill(0);
+      currentOutputArr = new Array(arr.length).fill(null);
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, step.hl);
+        drawCountCanvas(step.count, step.hlC);
+        drawOutputCanvas(step.output, step.hlO);
+      };
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(10, 0, 9).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Busca em Árvore BST – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    #tree-canvas {
+      background: var(--bg-primary);
+      border-radius: 8px;
+      width: 100%;
+      display: block
+    }
+
+    .insert-panel {
+      background: var(--bg-tertiary);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Busca em Árvore (BST)</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🌳 Busca em <span>Árvore Binária (BST)</span></h1>
+      <p class="algo-subtitle">
+        A Árvore Binária de Busca (BST) organiza dados hierarquicamente: cada nó tem filhos
+        esquerdo (valores menores) e direito (valores maiores). A busca descarta metade da árvore
+        a cada comparação — O(log n) se balanceada.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Melhor Caso</div>
+        <div class="info-box-value" style="color:var(--success)">O(1)</div>
+        <div class="info-box-sub">Raiz é o alvo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Balanceada</div>
+        <div class="info-box-value" style="color:var(--warning)">O(log n)</div>
+        <div class="info-box-sub">AVL, Red-Black</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n)</div>
+        <div class="info-box-sub">Árvore degenerada (lista)</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço BST</div>
+        <div class="info-box-value" style="color:var(--info)">O(n)</div>
+        <div class="info-box-sub">Um nó por elemento</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Construir e Buscar na Árvore</div>
+      <div class="insert-panel">
+        <label style="font-size:0.85rem;color:var(--text-muted)">Inserir valores:</label>
+        <input type="text" id="build-input" value="50, 30, 70, 20, 40, 60, 80"
+          style="width:230px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:0.85rem">
+        <button class="btn btn-secondary btn-sm" onclick="buildTree()">🌳 Construir</button>
+        <button class="btn btn-secondary btn-sm" onclick="generateRandom()">🔀 Aleatório</button>
+        <span style="color:var(--border)">|</span>
+        <label style="font-size:0.85rem;color:var(--text-muted)">Buscar:</label>
+        <input type="number" id="search-val" value="40"
+          style="width:70px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:0.85rem">
+        <button class="btn btn-primary btn-sm" id="btn-play">▶ Executar busca</button>
+        <button class="btn btn-secondary btn-sm" id="btn-bk">◀</button>
+        <button class="btn btn-secondary btn-sm" id="btn-fwd">▶</button>
+        <button class="btn btn-secondary btn-sm" id="btn-reset">↺</button>
+        <label style="font-size:0.8rem;color:var(--text-muted)">Vel: <input type="range" id="speed-range" min="100"
+            max="1900" value="900" style="width:80px"></label>
+      </div>
+      <div class="canvas-container" style="min-height:320px">
+        <canvas id="viz-canvas" style="min-height:320px"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4b5563;border-radius:50%"></div>Nó padrão
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare);border-radius:50%"></div>Comparando agora
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#3b82f6;border-radius:50%"></div>Caminho percorrido
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success);border-radius:50%"></div>Encontrado!
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--danger);border-radius:50%"></div>Não encontrado
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Construir</strong> para montar a árvore, depois informe o valor e
+          clique em <strong>Executar busca</strong>.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Propriedade da BST</div>
+        <div class="callout callout-info">
+          <div class="callout-icon">📏</div>
+          <div class="callout-text"><strong>Para todo nó N:</strong><br>• Todos os nós na subárvore ESQUERDA têm valor
+            &lt; N.val<br>• Todos os nós na subárvore DIREITA têm valor &gt; N.val<br>• Esta propriedade vale
+            recursivamente para toda a árvore.</div>
+        </div>
+        <ol class="steps-list" style="margin-top:12px">
+          <li>Começa pela raiz.</li>
+          <li>Se <code>alvo == nó.val</code> → encontrado!</li>
+          <li>Se <code>alvo &lt; nó.val</code> → vá para filho ESQUERDO.</li>
+          <li>Se <code>alvo &gt; nó.val</code> → vá para filho DIREITO.</li>
+          <li>Se chegar em nó nulo → não encontrado.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Inserção na BST</div>
+        <ol class="steps-list">
+          <li>Se árvore vazia: novo nó vira raiz.</li>
+          <li>Compare novo valor com a raiz.</li>
+          <li>Menor? Vá para esquerda. Maior? Vá para direita.</li>
+          <li>Repita até encontrar posição nula.</li>
+          <li>Insira o novo nó como folha.</li>
+        </ol>
+        <div class="callout callout-warn" style="margin-top:12px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Degeneração!</strong> Inserir em ordem crescente (1,2,3,4…) cria uma lista
+            encadeada — O(n). Árvores auto-balanceadas (AVL, Red-Black) corrigem isso.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Árvore Binária de Busca (BST)</div>
+
+      <h3>1. Definição e Propriedade Fundamental da BST</h3>
+      <p>Uma <strong>Árvore Binária de Busca (BST — Binary Search Tree)</strong> é uma árvore binária onde cada nó N
+        satisfaz a <em>propriedade BST</em>: todos os nós na subárvore esquerda têm valor estritamente menor que N.val,
+        e todos os nós na subárvore direita têm valor estritamente maior. Esta propriedade vale recursivamente para cada
+        subárvore.</p>
+      <div class="formula-box">
+        <span class="label">Propriedade BST (para todo nó N):</span>
+        ∀ x ∈ subárvore_esquerda(N): x.val &lt; N.val<br>
+        ∀ y ∈ subárvore_direita(N): y.val &gt; N.val
+        <span class="note">Esta propriedade garante que a travessia em-ordem (in-order: esq → raiz → dir) produz os
+          elementos em ordem crescente!</span>
+      </div>
+
+      <h3>2. Altura da Árvore — O Fator Determinante</h3>
+      <p>A complexidade de busca em uma BST é <strong>O(h)</strong>, onde h é a altura da árvore. O valor de h varia
+        enormemente dependendo da ordem de inserção:</p>
+      <div class="two-panel">
+        <div>
+          <p><strong>BST Balanceada</strong> (altura mínima): quando os elementos são inseridos em ordem aleatória, a
+            altura esperada é O(log n). Isso ocorre porque, em média, o pivô divide bem o array.</p>
+          <p><strong>Prova informal:</strong> com n nós em uma árvore de altura h, temos no máximo 2⁰ + 2¹ + ... + 2ʰ =
+            2ʰ⁺¹ - 1 nós. Portanto h ≥ log₂(n+1) - 1 = Ω(log n) no melhor caso.</p>
+        </div>
+        <div>
+          <p><strong>BST Degenerada</strong> (pior caso): quando elementos são inseridos em ordem crescente (1, 2, 3, 4,
+            ...) ou decrescente, cada novo nó vai para a direita (ou esquerda), formando uma lista encadeada linear com
+            h = n-1. Busca se torna O(n).</p>
+          <div class="formula-box" style="font-size:.85rem">
+            Inserção: [1,2,3,4,5]<br>1→2→3→4→5 (lista!)<br>
+            h = n-1 = O(n)
+          </div>
+        </div>
+      </div>
+
+      <h3>3. Análise de Complexidade por Caso</h3>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Operação</th>
+              <th>Melhor Caso</th>
+              <th>Caso Médio</th>
+              <th>Pior Caso</th>
+              <th>Condição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Busca</td>
+              <td class="best">O(1)</td>
+              <td class="avg">O(log n)</td>
+              <td class="worst">O(n)</td>
+              <td>Alvo é raiz / balanceada / degenerada</td>
+            </tr>
+            <tr>
+              <td>Inserção</td>
+              <td class="best">O(1)</td>
+              <td class="avg">O(log n)</td>
+              <td class="worst">O(n)</td>
+              <td>Inserção na raiz / balanceada / degenerada</td>
+            </tr>
+            <tr>
+              <td>Remoção</td>
+              <td class="best">O(1)</td>
+              <td class="avg">O(log n)</td>
+              <td class="worst">O(n)</td>
+              <td>Folha / balanceada / degenerada</td>
+            </tr>
+            <tr>
+              <td>In-order</td>
+              <td class="best" colspan="3">O(n)</td>
+              <td>Sempre (visita n nós)</td>
+            </tr>
+            <tr>
+              <td>Min/Max</td>
+              <td class="best" colspan="3">O(h)</td>
+              <td>O(1) a O(n)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4. Algoritmo de Busca — Rastreamento Completo</h3>
+      <p>Buscando <strong>40</strong> na BST com raiz 50:</p>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Nó atual</th>
+              <th>Valor</th>
+              <th>Alvo=40</th>
+              <th>Comparação</th>
+              <th>Próximo passo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Raiz</td>
+              <td>50</td>
+              <td>40</td>
+              <td>40 &lt; 50</td>
+              <td>Ir para filho ESQUERDO</td>
+            </tr>
+            <tr>
+              <td>Filho esq.</td>
+              <td>30</td>
+              <td>40</td>
+              <td>40 &gt; 30</td>
+              <td>Ir para filho DIREITO</td>
+            </tr>
+            <tr class="ok-row">
+              <td>Filho dir.</td>
+              <td><strong>40</strong></td>
+              <td>40</td>
+              <td><strong>40 == 40 ✓</strong></td>
+              <td><strong>ENCONTRADO!</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A cada nó, descartamos metade da subárvore — exatamente como a busca binária em arrays! A BST é,
+        essencialmente, a estrutura de dados que torna a busca binária possível em dados dinâmicos.</p>
+
+      <h3>5. Algoritmo de Inserção — Como Funciona</h3>
+      <p>A inserção segue o mesmo caminho da busca até encontrar uma posição nula:</p>
+      <ol class="steps-list">
+        <li>Siga o caminho de busca para o novo valor.</li>
+        <li>Quando encontrar um ponteiro nulo (posição vazia), insira aí.</li>
+        <li>O novo nó sempre é inserido como <strong>folha</strong>.</li>
+      </ol>
+      <p>A ordem de inserção define completamente a estrutura da árvore. As mesmas chaves inseridas em ordens diferentes
+        produzem árvores diferentes com alturas diferentes.</p>
+
+      <h3>6. Remoção — O Caso Mais Complexo</h3>
+      <p>A remoção tem 3 casos:</p>
+      <ul>
+        <li><strong>Caso 1 — Nó folha:</strong> remova diretamente (sem filhos, sem problema).</li>
+        <li><strong>Caso 2 — Um filho:</strong> substitua o nó pelo seu único filho. O pai do nó removido passa a
+          apontar para o filho.</li>
+        <li><strong>Caso 3 — Dois filhos:</strong> encontre o <em>sucessor in-order</em> (menor valor na subárvore
+          direita) ou o <em>predecessor in-order</em> (maior valor na subárvore esquerda). Copie seu valor para o nó
+          atual e remova o sucessor/predecessor (que tem no máximo 1 filho — volta ao caso 1 ou 2).</li>
+      </ul>
+
+      <h3>7. Por que a Travessia In-Order dá Sequência Ordenada?</h3>
+      <div class="invariant-box">
+        <div class="inv-label">Teorema — BST In-Order</div>
+        <div class="inv-text">A travessia in-order de uma BST (visitar esquerda → raiz → direita recursivamente) produz
+          exatamente a sequência de valores em ordem crescente.<br>
+          <strong>Prova por indução:</strong> Para uma BST vazia, a sequência é vazia (trivial). Para um nó N, por
+          hipótese indutiva: in-order(esq) produz todos os valores &lt; N.val em ordem, e in-order(dir) produz todos os
+          valores &gt; N.val em ordem. Concatenando: (valores &lt; N.val) + N.val + (valores &gt; N.val) = sequência
+          crescente. ∎
+        </div>
+      </div>
+
+      <h3>8. Árvores Balanceadas — Resolvendo o Problema do Pior Caso</h3>
+      <p>Para garantir O(log n) mesmo no pior caso, foram desenvolvidas extensões da BST que se auto-rebalanceiam:</p>
+      <div class="three-panel">
+        <div class="callout callout-info">
+          <div class="callout-icon">🌳</div>
+          <div class="callout-text"><strong>AVL Tree</strong> (1962): mantém fator de balanceamento |h_esq - h_dir| ≤ 1
+            em cada nó. Rebalanceia via rotações. Altura garantida ≤ 1.44 log n. Mais rígida que Red-Black.</div>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-icon">🔴</div>
+          <div class="callout-text"><strong>Red-Black Tree</strong> (1972): cada nó é vermelho ou preto com regras que
+            garantem altura ≤ 2 log n. Usada em Java TreeMap, C++ std::map, Linux kernel scheduler.</div>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-icon">📊</div>
+          <div class="callout-text"><strong>B-Tree</strong> (1972): generalização para k filhos por nó. Usada em bancos
+            de dados e sistemas de arquivos (NTFS, ext4, HFS+) onde o custo de I/O domina.</div>
+        </div>
+      </div>
+
+      <h3>9. Análise Probabilística — Altura Esperada com Inserção Aleatória</h3>
+      <p>Se n chaves distintas são inseridas em ordem aleatória (permutação uniforme), a altura esperada da BST é
+        <strong>E[h] ≈ 4.311 ln n</strong>, o que é O(log n). A prova foi dada por Reed (2003). O fator 4.311 é maior
+        que 1 (log₂), mas ainda logarítmico — portanto, BSTs com inserção aleatória têm desempenho O(log n) em média sem
+        nenhum balanceamento explícito.</p>
+
+      <h3>10. Aplicações</h3>
+      <ul>
+        <li><strong>Dicionários ordenados:</strong> Java TreeMap/TreeSet, C++ std::map/std::set (usam Red-Black
+          internamente).</li>
+        <li><strong>Sistemas de arquivo:</strong> diretórios em árvores balanceadas para busca rápida de arquivos.</li>
+        <li><strong>Compressão de dados:</strong> árvores de Huffman (árvore binária ótima para codificação).</li>
+        <li><strong>Geometria computacional:</strong> segment trees, range trees para consultas em intervalos.</li>
+        <li><strong>Jogos:</strong> BVH (Bounding Volume Hierarchy) para detecção de colisão.</li>
+      </ul>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="cm">// Estrutura do nó</span>
+<span class="kw">estrutura</span> No:
+    val    ← valor
+    esq    ← filho esquerdo (ou nulo)
+    dir    ← filho direito (ou nulo)
+
+<span class="cm">// Inserção</span>
+<span class="kw">função</span> <span class="fn">inserir</span>(raiz, val):
+    <span class="kw">se</span> raiz == nulo:
+        <span class="kw">retorne</span> novo No(val)
+    <span class="kw">se</span> val < raiz.val:
+        raiz.esq ← inserir(raiz.esq, val)
+    <span class="kw">senão se</span> val > raiz.val:
+        raiz.dir ← inserir(raiz.dir, val)
+    <span class="kw">retorne</span> raiz
+
+<span class="cm">// Busca</span>
+<span class="kw">função</span> <span class="fn">buscar</span>(raiz, alvo):
+    <span class="kw">se</span> raiz == nulo:
+        <span class="kw">retorne</span> nulo          <span class="cm">// não encontrado</span>
+    <span class="kw">se</span> raiz.val == alvo:
+        <span class="kw">retorne</span> raiz          <span class="cm">// encontrado!</span>
+    <span class="kw">se</span> alvo < raiz.val:
+        <span class="kw">retorne</span> buscar(raiz.esq, alvo)
+    <span class="kw">retorne</span> buscar(raiz.dir, alvo)</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">class</span> <span class="fn">No</span>:
+    <span class="kw">def</span> __init__(self, val):
+        self.val = val
+        self.esq = self.dir = <span class="nm">None</span>
+
+<span class="kw">class</span> <span class="fn">BST</span>:
+    <span class="kw">def</span> __init__(self):
+        self.raiz = <span class="nm">None</span>
+
+    <span class="kw">def</span> <span class="fn">inserir</span>(self, val):
+        <span class="kw">def</span> _ins(no, v):
+            <span class="kw">if not</span> no: <span class="kw">return</span> No(v)
+            <span class="kw">if</span> v < no.val: no.esq = _ins(no.esq, v)
+            <span class="kw">elif</span> v > no.val: no.dir = _ins(no.dir, v)
+            <span class="kw">return</span> no
+        self.raiz = _ins(self.raiz, val)
+
+    <span class="kw">def</span> <span class="fn">buscar</span>(self, alvo):
+        <span class="kw">def</span> _bus(no, v):
+            <span class="kw">if not</span> no: <span class="kw">return</span> <span class="nm">None</span>
+            <span class="kw">if</span> no.val == v: <span class="kw">return</span> no
+            <span class="kw">if</span> v < no.val: <span class="kw">return</span> _bus(no.esq, v)
+            <span class="kw">return</span> _bus(no.dir, v)
+        <span class="kw">return</span> _bus(self.raiz, alvo)
+
+bst = BST()
+<span class="kw">for</span> v <span class="kw">in</span> [<span class="nm">50</span>,<span class="nm">30</span>,<span class="nm">70</span>,<span class="nm">20</span>,<span class="nm">40</span>,<span class="nm">60</span>,<span class="nm">80</span>]:
+    bst.inserir(v)
+
+no = bst.buscar(<span class="nm">40</span>)
+print(<span class="st">f"Encontrado: {no.val}"</span> <span class="kw">if</span> no <span class="kw">else</span> <span class="st">"Não encontrado"</span>)</pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">class</span> <span class="fn">BST</span> {
+    <span class="kw">static class</span> No {
+        <span class="kw">int</span> val; No esq, dir;
+        No(<span class="kw">int</span> v) { val = v; }
+    }
+    No raiz;
+
+    <span class="kw">void</span> <span class="fn">inserir</span>(<span class="kw">int</span> val) { raiz = ins(raiz, val); }
+    No <span class="fn">ins</span>(No no, <span class="kw">int</span> v) {
+        <span class="kw">if</span> (no == <span class="nm">null</span>) <span class="kw">return new</span> No(v);
+        <span class="kw">if</span> (v < no.val)       no.esq = ins(no.esq, v);
+        <span class="kw">else if</span> (v > no.val)  no.dir = ins(no.dir, v);
+        <span class="kw">return</span> no;
+    }
+
+    No <span class="fn">buscar</span>(<span class="kw">int</span> alvo) { <span class="kw">return</span> bus(raiz, alvo); }
+    No <span class="fn">bus</span>(No no, <span class="kw">int</span> v) {
+        <span class="kw">if</span> (no == <span class="nm">null</span> || no.val == v) <span class="kw">return</span> no;
+        <span class="kw">return</span> v < no.val ? bus(no.esq, v) : bus(no.dir, v);
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Busca em Árvore BST</p>
+  </footer>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis, treeRoot = null;
+
+    function buildBST(vals) {
+      let root = null;
+      for (const v of vals) root = insertBST(root, v, v);
+      return root;
+    }
+
+    function treeSearchSteps(root, target) {
+      const s = [];
+      const path = [];
+      let cur = root;
+      let comps = 0;
+
+      s.push({ tree: JSON.parse(JSON.stringify(root)), hl: {}, desc: `Iniciando busca por ${target}.`, detail: `Começando pela raiz: ${root?.val}`, stats: [{ label: 'Comparações', val: 0 }] });
+
+      while (cur) {
+        comps++;
+        const pathCopy = [...path];
+        s.push({ tree: JSON.parse(JSON.stringify(root)), hl: { current: cur.val, path: pathCopy }, desc: `Visitando nó ${cur.val}. Comparando com ${target}.`, detail: `${target} ${target < cur.val ? '<' : target > cur.val ? '>' : '=='} ${cur.val} → ${target === cur.val ? 'Encontrado!' : target < cur.val ? 'ir para ESQUERDA' : 'ir para DIREITA'}`, stats: [{ label: 'Comparações', val: comps }, { label: 'Nó atual', val: cur.val }] });
+
+        if (cur.val === target) {
+          s.push({ tree: JSON.parse(JSON.stringify(root)), hl: { found: target, path: pathCopy }, desc: `✅ Encontrado! Valor ${target} está na árvore.`, detail: `Encontrado após ${comps} comparação(ões).`, stats: [{ label: 'Comparações', val: comps }, { label: 'Resultado', val: 'Encontrado' }] });
+          return s;
+        }
+        path.push(cur.val);
+        cur = target < cur.val ? cur.left : cur.right;
+      }
+      s.push({ tree: JSON.parse(JSON.stringify(root)), hl: { path, notFound: -1 }, desc: `❌ Não encontrado! ${target} não está na árvore.`, detail: `Chegamos em nó nulo após ${comps} comparações.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Resultado', val: 'Não encontrado' }] });
+      return s;
+    }
+
+    function buildTree() {
+      const vals = parseArray(document.getElementById('build-input').value);
+      if (!vals.length) return;
+      treeRoot = buildBST(vals);
+      const steps = [{ tree: JSON.parse(JSON.stringify(treeRoot)), hl: {}, desc: `Árvore construída com ${vals.length} nós. Raiz = ${treeRoot.val}`, detail: `Valores: ${vals.join(', ')}`, stats: [{ label: 'Nós', val: vals.length }, { label: 'Raiz', val: treeRoot.val }] }];
+      vis.drawFn = (ctx, step) => drawTree(ctx, step.tree, step.hl);
+      vis.setSteps(steps);
+    }
+
+    function startSearch() {
+      if (!treeRoot) { buildTree(); return; }
+      const target = parseInt(document.getElementById('search-val').value);
+      if (isNaN(target)) return;
+      const steps = treeSearchSteps(treeRoot, target);
+      vis.drawFn = (ctx, step) => drawTree(ctx, step.tree, step.hl);
+      vis.setSteps(steps);
+    }
+
+    function generateRandom() {
+      const n = 7 + Math.floor(Math.random() * 4);
+      const vals = [...new Set(randomArray(n, 10, 90))].slice(0, 7);
+      document.getElementById('build-input').value = vals.join(', ');
+      document.getElementById('search-val').value = vals[Math.floor(Math.random() * vals.length)];
+      buildTree();
+    }
+
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      vis.canvas.height = 320;
+      setupControls(vis);
+
+      // Override play button for search
+      document.getElementById('btn-play').onclick = () => {
+        if (!treeRoot) { buildTree(); return; }
+        startSearch();
+        setTimeout(() => vis.play(), 100);
+      };
+      buildTree();
+    });
+
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

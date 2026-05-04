@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hashing – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Hashing (Tabela Hash)</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🗂️ <span>Hashing</span> – Tabela Hash</h1>
+      <p class="algo-subtitle">
+        A tabela hash mapeia cada chave para um índice usando uma <strong>função hash</strong>.
+        Permite inserção, busca e remoção em <strong>O(1) amortizado</strong>.
+        Colisões são tratadas por <strong>encadeamento</strong> (listas em cada bucket).
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Busca (média)</div>
+        <div class="info-box-value" style="color:var(--success)">O(1)</div>
+        <div class="info-box-sub">Com fator de carga baixo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Busca (pior)</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n)</div>
+        <div class="info-box-sub">Todas as chaves no mesmo bucket</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">➕</div>
+        <div class="info-box-title">Inserção (média)</div>
+        <div class="info-box-value" style="color:var(--success)">O(1)</div>
+        <div class="info-box-sub">Amortizado</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--info)">O(n)</div>
+        <div class="info-box-sub">n elementos + tabela</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Tamanho da tabela: <input type="number" id="table-size" value="7" min="3" max="13"
+            style="width:60px"></label>
+        <label>Valor a inserir: <input type="number" id="insert-val" value="" style="width:80px"
+            placeholder="ex: 42"></label>
+        <button class="btn btn-primary btn-sm" onclick="doInsert()">➕ Inserir</button>
+        <label>Buscar: <input type="number" id="search-val" value="" style="width:80px" placeholder="ex: 42"></label>
+        <button class="btn btn-secondary btn-sm" onclick="doSearch()">🔍 Buscar</button>
+        <button class="btn btn-secondary btn-sm" onclick="doDemo()">🎬 Demo Automático</button>
+        <button class="btn btn-secondary btn-sm" onclick="clearTable()">🗑️ Limpar</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">Tabela Hash (Encadeamento)</div>
+          <div class="canvas-container" style="min-height:260px"><canvas id="viz-canvas"
+              style="min-height:260px"></canvas></div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">Animação do Hash</div>
+          <div class="canvas-container" style="min-height:260px"><canvas id="hash-anim-canvas"
+              style="min-height:260px"></canvas></div>
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc" style="margin-top:12px">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Insira valores para ver como a função hash os distribui pelos buckets. Observe as
+          colisões!</div>
+      </div>
+      <div class="stats-bar" id="stats-bar" style="margin-top:8px"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Função Hash Simples (Módulo)</div>
+        <div
+          style="background:var(--bg-tertiary);border-radius:8px;padding:14px;text-align:center;font-family:monospace;font-size:1.1rem;margin-bottom:12px">
+          <span style="color:var(--info)">hash(chave)</span> = chave <span style="color:var(--accent)">%</span> <span
+            style="color:var(--warning)">tamanho</span>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">Exemplo com tamanho=7:</p>
+        <table class="complexity-table">
+          <tr>
+            <th>Valor</th>
+            <th>Cálculo</th>
+            <th>Bucket</th>
+          </tr>
+          <tr>
+            <td>15</td>
+            <td class="avg">15 % 7 = 1</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td>22</td>
+            <td class="avg">22 % 7 = 1</td>
+            <td>1 ← Colisão!</td>
+          </tr>
+          <tr>
+            <td>35</td>
+            <td class="avg">35 % 7 = 0</td>
+            <td>0</td>
+          </tr>
+          <tr>
+            <td>48</td>
+            <td class="avg">48 % 7 = 6</td>
+            <td>6</td>
+          </tr>
+        </table>
+        <div class="callout callout-info" style="margin-top:12px">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Tamanho primo!</strong> Usar tamanho primo (7, 11, 13…) distribui melhor as
+            chaves e minimiza colisões.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Fator de Carga (α)</div>
+        <div
+          style="background:var(--bg-tertiary);border-radius:8px;padding:14px;text-align:center;font-family:monospace;font-size:1.1rem;margin-bottom:12px">
+          α = <span style="color:var(--warning)">n</span> / <span style="color:var(--info)">m</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:4px">(n = elementos, m =
+            tamanho da tabela)</span>
+        </div>
+        <table class="complexity-table">
+          <tr>
+            <th>α</th>
+            <th>Comprimento médio da cadeia</th>
+            <th>Status</th>
+          </tr>
+          <tr>
+            <td>&lt; 0.5</td>
+            <td class="best">&lt; 1.0</td>
+            <td>Ótimo</td>
+          </tr>
+          <tr>
+            <td>0.5 – 1.0</td>
+            <td class="avg">1.0 – 2.0</td>
+            <td>Bom</td>
+          </tr>
+          <tr>
+            <td>1.0 – 2.0</td>
+            <td class="worst">2.0 – 4.0</td>
+            <td>Aceitável</td>
+          </tr>
+          <tr>
+            <td>&gt; 2.0</td>
+            <td class="worst">Degradação</td>
+            <td>Rehash!</td>
+          </tr>
+        </table>
+        <div class="callout callout-warn" style="margin-top:12px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Rehashing</strong>: Quando α supera o limite (ex: 0.75 em Java), a tabela é
+            redimensionada (geralmente 2×) e todos os elementos são reinseridos.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Hashing e Tabela Hash</div>
+
+      <h3>1. O Problema que o Hashing Resolve</h3>
+      <p>Busca sequencial é O(n), busca binária é O(log n). Existe algo melhor? Sim — <strong>O(1)</strong>. A ideia do
+        hashing é mapear cada chave diretamente para um índice do array usando uma <em>função hash</em>, eliminando
+        qualquer comparação ou busca. Em vez de perguntar "onde está X?", perguntamos "para onde X aponta?".</p>
+      <p>O custo é O(1) amortizado — cada operação individual pode ser mais cara se houver colisões, mas o custo médio
+        por operação sobre muitas operações é constante.</p>
+
+      <h3>2. Propriedades de uma Boa Função Hash</h3>
+      <ul>
+        <li><strong>Determinística:</strong> a mesma chave sempre produz o mesmo hash.</li>
+        <li><strong>Uniforme:</strong> distribui as chaves uniformemente pelos buckets (minimiza colisões).</li>
+        <li><strong>Eficiente:</strong> O(1) para calcular (não deve ser mais lento que a busca que está substituindo).
+        </li>
+        <li><strong>Efeito avalanche:</strong> mudança mínima na chave muda o hash radicalmente (para funções
+          criptográficas).</li>
+      </ul>
+
+      <h3>3. Funções Hash Comuns</h3>
+      <div class="two-panel">
+        <div>
+          <p><strong>Método do Módulo (mais simples):</strong></p>
+          <div class="formula-box">hash(k) = k mod m<br><span class="note">m deve ser primo para melhor
+              distribuição</span></div>
+          <p><strong>Método da Multiplicação:</strong></p>
+          <div class="formula-box">hash(k) = ⌊m × (k × A mod 1)⌋<br><span class="note">A ≈ (√5−1)/2 ≈ 0.6180339...
+              (razão áurea)</span></div>
+        </div>
+        <div>
+          <p><strong>Para strings (djb2):</strong></p>
+          <div class="formula-box" style="font-size:.78rem">hash = 5381<br>para cada char c: hash = hash×33 + c<br><span
+              class="note">Usado em muitos compiladores</span></div>
+          <p><strong>Por que primo para m?</strong> Números primos reduzem a chance de colisões sistemáticas. Se m = 10
+            e as chaves são múltiplos de 10, todos colidem no bucket 0. Com m = 11 (primo), isso não acontece.</p>
+        </div>
+      </div>
+
+      <h3>4. Colisões — Por que São Inevitáveis?</h3>
+      <p>O <strong>Paradoxo do Aniversário</strong> explica por que colisões acontecem surpreendentemente cedo: em um
+        grupo de apenas 23 pessoas, a probabilidade de duas fazerem aniversário no mesmo dia supera 50%. Analogamente:
+      </p>
+      <div class="formula-box">
+        <span class="label">Probabilidade de pelo menos 1 colisão ao inserir n chaves em tabela de m buckets:</span>
+        P(colisão) ≈ 1 − e^(−n²/2m)
+        <span class="note">Para m=100 e n=13: P ≈ 56%! Colisões aparecem muito antes de encher a tabela.</span>
+      </div>
+      <p>Portanto, um bom esquema de hashing não evita colisões — ele as <em>trata eficientemente</em>.</p>
+
+      <h3>5. Tratamento de Colisões: Encadeamento vs Endereçamento Aberto</h3>
+      <div class="two-panel">
+        <div>
+          <p><strong>Encadeamento Separado (Separate Chaining):</strong> cada bucket aponta para uma lista (ou BST) de
+            todos os elementos com o mesmo hash. Simples, sem limite de elementos, mas usa ponteiros (overhead de
+            memória).</p>
+          <ul>
+            <li>Inserção: O(1) amortizado</li>
+            <li>Busca: O(1+α) onde α = n/m é o fator de carga</li>
+            <li>Funciona bem com α &gt; 1</li>
+          </ul>
+        </div>
+        <div>
+          <p><strong>Endereçamento Aberto (Open Addressing):</strong> em caso de colisão, procura o próximo bucket livre
+            pela sequência de probe (linear, quadrático ou duplo hash).</p>
+          <ul>
+            <li>Sem ponteiros — melhor localidade de cache</li>
+            <li>Degrada muito com α &gt; 0.7</li>
+            <li>Deleção é complicada (marcação de tombstone)</li>
+            <li>Usado em Python dict, Java HashMap</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>6. Análise do Fator de Carga α</h3>
+      <div class="formula-box">
+        <span class="label">Fator de Carga</span>
+        α = n / m (elementos / buckets)
+        <span class="note">Comprimento esperado de cada cadeia (encadeamento): α</span>
+        <span class="note">Custo médio de busca bem-sucedida: 1 + α/2</span>
+        <span class="note">Custo médio de busca mal-sucedida: 1 + α</span>
+      </div>
+      <p>Para α = 1 (tabela "cheia" com encadeamento): custo médio de busca = 1 + 1/2 = 1.5 comparações. Para α = 2: 2
+        comparações. A tabela hash continua O(1) para qualquer α <strong>constante</strong>.</p>
+
+      <h3>7. Rastreamento Completo — Inserção com Colisão</h3>
+      <p>Tabela de tamanho m=7. Inserindo: 15, 22, 7, 35</p>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Chave</th>
+              <th>hash = k mod 7</th>
+              <th>Bucket</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>15</td>
+              <td>15 % 7 = 1</td>
+              <td>[1]</td>
+              <td>[1] = {15} — sem colisão</td>
+            </tr>
+            <tr class="warn-row">
+              <td>22</td>
+              <td>22 % 7 = 1</td>
+              <td>[1]</td>
+              <td>[1] = {15, 22} — COLISÃO! Adicionado ao encadeamento</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>7 % 7 = 0</td>
+              <td>[0]</td>
+              <td>[0] = {7} — sem colisão</td>
+            </tr>
+            <tr>
+              <td>35</td>
+              <td>35 % 7 = 0</td>
+              <td>[0]</td>
+              <td>[0] = {7, 35} — COLISÃO! Adicionado ao encadeamento</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Busca por 22: hash(22)=1, acessa bucket[1], percorre a cadeia {15, 22}, 2 comparações. Fator de carga α = 4/7 ≈
+        0.57 — ainda bom!</p>
+
+      <h3>8. Rehashing — Redimensionando Dinamicamente</h3>
+      <p>Quando α ultrapassa um limiar (tipicamente 0.75), todas as chaves são rehasheadas em uma tabela maior
+        (geralmente 2x). O custo de uma operação de rehash é O(n), mas como acontece cada vez que a tabela dobra, o
+        custo amortizado por inserção é <strong>O(1)</strong>.</p>
+      <div class="derivation">
+        Análise amortizada do rehash:<br>
+        <span class="d-step">Após n inserções com rehash, total de operações: n + n/2 + n/4 + ... = 2n</span>
+        <span class="d-result">Custo amortizado: 2n / n = O(1) por inserção</span>
+      </div>
+
+      <h3>9. Hashing Universal (Para Pior Caso Adversarial)</h3>
+      <p>Uma função hash fixa pode ser quebrada por um adversário que insere deliberadamente chaves que todas mapeiam
+        para o mesmo bucket (DoS hash flooding). A solução é o <strong>hashing universal</strong>: escolher
+        aleatoriamente uma função de uma família de funções hash no início. Mesmo um adversário não consegue prever qual
+        será usada.</p>
+      <p>Java e Python adicionaram salt aleatório às funções hash de string após ataques de hash collision DoS serem
+        descobertos em 2011 (CVE-2011-4885).</p>
+
+      <h3>10. Hashing Perfeito</h3>
+      <p>Se o conjunto de chaves é <strong>estático e conhecido</strong>, pode-se construir uma <em>função hash
+          perfeita</em> que não gera colisões. O mínimo perfeito hash usa O(n) espaço e O(1) por lookup. Usado em
+        compiladores (palavras reservadas), dicionários de verificação ortográfica, e gperf (GNU perfect hash
+        generator).</p>
+
+      <h3>11. Tabelas Hash na Prática</h3>
+      <ul>
+        <li><strong>Python dict:</strong> open addressing com probing quádruptico. Redimensiona em 2/3 de capacidade.
+          Mantém ordem de inserção desde Python 3.7.</li>
+        <li><strong>Java HashMap:</strong> encadeamento com lista → árvore Red-Black quando cadeia &gt; 8 nós (desde
+          Java 8). Carga máxima: 0.75.</li>
+        <li><strong>C++ unordered_map:</strong> encadeamento. Tabela de primos para tamanho.</li>
+        <li><strong>Redis:</strong> hashtable com rehash incremental (não bloqueia o servidor).</li>
+      </ul>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="cm">// Tabela hash com encadeamento</span>
+<span class="kw">estrutura</span> TabelaHash(tamanho):
+    tabela ← array de listas vazias, tamanho m
+
+<span class="kw">função</span> <span class="fn">hash</span>(chave, m):
+    <span class="kw">retorne</span> chave % m
+
+<span class="kw">função</span> <span class="fn">inserir</span>(tabela, chave):
+    idx ← hash(chave, tamanho)
+    SE chave NÃO está em tabela[idx]:
+        tabela[idx].adicionar(chave)  <span class="cm">// O(1) amortizado</span>
+
+<span class="kw">função</span> <span class="fn">buscar</span>(tabela, chave):
+    idx ← hash(chave, tamanho)
+    <span class="kw">para</span> item <span class="kw">em</span> tabela[idx]:  <span class="cm">// percorre a cadeia</span>
+        <span class="kw">se</span> item == chave:
+            <span class="kw">retorne</span> verdadeiro
+    <span class="kw">retorne</span> falso
+
+<span class="kw">função</span> <span class="fn">remover</span>(tabela, chave):
+    idx ← hash(chave, tamanho)
+    tabela[idx].remover(chave)</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">class</span> <span class="fn">TabelaHash</span>:
+    <span class="kw">def</span> __init__(self, tamanho=<span class="nm">7</span>):
+        self.m = tamanho
+        self.tabela = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(tamanho)]
+        self.n = <span class="nm">0</span>
+
+    <span class="kw">def</span> <span class="fn">_hash</span>(self, chave):
+        <span class="kw">return</span> chave % self.m
+
+    <span class="kw">def</span> <span class="fn">inserir</span>(self, chave):
+        idx = self._hash(chave)
+        <span class="kw">if</span> chave <span class="kw">not in</span> self.tabela[idx]:
+            self.tabela[idx].append(chave)
+            self.n += <span class="nm">1</span>
+            <span class="cm"># Rehash se fator de carga > 0.75</span>
+            <span class="kw">if</span> self.n / self.m > <span class="nm">0.75</span>:
+                self._rehash()
+
+    <span class="kw">def</span> <span class="fn">buscar</span>(self, chave):
+        idx = self._hash(chave)
+        <span class="kw">return</span> chave <span class="kw">in</span> self.tabela[idx]
+
+    <span class="kw">def</span> <span class="fn">remover</span>(self, chave):
+        idx = self._hash(chave)
+        <span class="kw">if</span> chave <span class="kw">in</span> self.tabela[idx]:
+            self.tabela[idx].remove(chave)
+            self.n -= <span class="nm">1</span>
+
+    <span class="kw">def</span> <span class="fn">_rehash</span>(self):
+        old = self.tabela
+        self.m *= <span class="nm">2</span>
+        self.tabela = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(self.m)]
+        self.n = <span class="nm">0</span>
+        <span class="kw">for</span> bucket <span class="kw">in</span> old:
+            <span class="kw">for</span> item <span class="kw">in</span> bucket:
+                self.inserir(item)
+
+t = TabelaHash(<span class="nm">7</span>)
+<span class="kw">for</span> v <span class="kw">in</span> [<span class="nm">15</span>, <span class="nm">22</span>, <span class="nm">35</span>, <span class="nm">48</span>, <span class="nm">7</span>]:
+    t.inserir(v)
+print(t.buscar(<span class="nm">22</span>))   <span class="cm"># True</span>
+print(t.buscar(<span class="nm">99</span>))   <span class="cm"># False</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">import</span> java.util.*;
+
+<span class="kw">class</span> <span class="fn">TabelaHash</span> {
+    <span class="kw">private</span> List&lt;Integer&gt;[] tabela;
+    <span class="kw">private int</span> m;
+
+    @SuppressWarnings(<span class="st">"unchecked"</span>)
+    <span class="fn">TabelaHash</span>(<span class="kw">int</span> tamanho) {
+        m = tamanho;
+        tabela = <span class="kw">new</span> ArrayList[m];
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i < m; i++)
+            tabela[i] = <span class="kw">new</span> ArrayList<>();
+    }
+
+    <span class="kw">private int</span> <span class="fn">hash</span>(<span class="kw">int</span> chave) { <span class="kw">return</span> chave % m; }
+
+    <span class="kw">void</span> <span class="fn">inserir</span>(<span class="kw">int</span> chave) {
+        <span class="kw">int</span> idx = hash(chave);
+        <span class="kw">if</span> (!tabela[idx].contains(chave))
+            tabela[idx].add(chave);
+    }
+
+    <span class="kw">boolean</span> <span class="fn">buscar</span>(<span class="kw">int</span> chave) {
+        <span class="kw">return</span> tabela[hash(chave)].contains(chave);
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Hashing</p>
+  </footer>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let tableSize = 7;
+    let hashTable = [];
+    function initTable() {
+      tableSize = parseInt(document.getElementById('table-size').value) || 7;
+      hashTable = Array.from({ length: tableSize }, () => []);
+      renderTable();
+    }
+    function getHash(val) { return ((val % tableSize) + tableSize) % tableSize; }
+
+    function renderTable(hlBucket = -1, hlVal = null, found = false) {
+      const canvas = document.getElementById('viz-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = Math.max(260, tableSize * 36 + 20);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const bH = Math.min(34, (canvas.height - 20) / tableSize);
+      const labelW = 45;
+      const cellW = 52;
+      const startY = 10;
+
+      for (let i = 0; i < tableSize; i++) {
+        const y = startY + i * bH;
+        const isHl = hlBucket === i;
+        // bucket box
+        ctx.fillStyle = isHl ? '#1e1b4b' : '#1e293b';
+        ctx.strokeStyle = isHl ? C.compare : '#374151';
+        ctx.lineWidth = isHl ? 2 : 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(labelW, y, cellW, bH - 3, 4);
+        else ctx.rect(labelW, y, cellW, bH - 3);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = C.muted; ctx.font = '11px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(`[${i}]`, labelW - 6, y + bH / 2 - 1.5);
+
+        // chain items
+        hashTable[i].forEach((item, j) => {
+          const cx = labelW + j * (cellW + 4);
+          const isFound = found && item === hlVal && i === hlBucket;
+          const isActive = !found && item === hlVal && i === hlBucket;
+          ctx.fillStyle = isFound ? '#064e3b' : isActive ? '#1e1b4b' : '#1e293b';
+          ctx.strokeStyle = isFound ? C.found : isActive ? C.compare : '#374151';
+          ctx.lineWidth = (isFound || isActive) ? 2 : 1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(cx, y, cellW, bH - 3, 4);
+          else ctx.rect(cx, y, cellW, bH - 3);
+          ctx.fill(); ctx.stroke();
+
+          if (j > 0) {
+            ctx.fillStyle = C.muted; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('→', cx - 2, y + bH / 2 - 1.5);
+          }
+          ctx.fillStyle = C.text; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(item, cx + cellW / 2, y + bH / 2 - 1.5);
+        });
+      }
+    }
+
+    function drawHashAnim(val, bucket, step) {
+      const canvas = document.getElementById('hash-anim-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = 260;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const W = canvas.width, H = canvas.height;
+      ctx.font = '14px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+      // Title
+      ctx.fillStyle = C.muted; ctx.font = '11px monospace';
+      ctx.fillText('Função Hash: hash(chave) = chave % tamanho', W / 2, 20);
+
+      if (step >= 1) {
+        ctx.fillStyle = C.text; ctx.font = 'bold 22px monospace';
+        ctx.fillText(`hash(${val})`, W / 2, 70);
+      }
+      if (step >= 2) {
+        ctx.fillStyle = C.muted; ctx.font = '18px monospace';
+        ctx.fillText(`= ${val} % ${tableSize}`, W / 2, 105);
+      }
+      if (step >= 3) {
+        ctx.fillStyle = C.compare; ctx.font = 'bold 28px monospace';
+        ctx.fillText(`= ${bucket}`, W / 2, 145);
+        ctx.fillStyle = C.muted; ctx.font = '12px monospace';
+        ctx.fillText(`→ Inserir no bucket [${bucket}]`, W / 2, 175);
+      }
+      if (step >= 4) {
+        const chainLen = hashTable[bucket].length;
+        if (chainLen > 1) {
+          ctx.fillStyle = C.warning; ctx.font = '12px monospace';
+          ctx.fillText(`⚠ Colisão! Bucket [${bucket}] já tem ${chainLen - 1} elemento(s).`, W / 2, 210);
+          ctx.fillStyle = C.muted; ctx.font = '11px monospace';
+          ctx.fillText('→ Adicionado à cadeia (encadeamento)', W / 2, 228);
+        } else {
+          ctx.fillStyle = C.found; ctx.font = '12px monospace';
+          ctx.fillText(`✓ Bucket [${bucket}] estava vazio. Inserido!`, W / 2, 210);
+        }
+      }
+    }
+
+    function doInsert() {
+      const val = parseInt(document.getElementById('insert-val').value);
+      if (isNaN(val)) return;
+      const bucket = getHash(val);
+      if (!hashTable[bucket].includes(val)) hashTable[bucket].push(val);
+      else { showDesc('info', `Valor ${val} já existe no bucket [${bucket}].`); return; }
+
+      let step = 0;
+      const animate = () => {
+        step++;
+        drawHashAnim(val, bucket, step);
+        renderTable(bucket, val);
+        if (step < 4) setTimeout(animate, 400);
+        else {
+          renderTable(-1, null);
+          showDesc('success', `✅ ${val} inserido no bucket [${bucket}]. hash(${val}) = ${val} % ${tableSize} = ${bucket}.`);
+          updateStats();
+        }
+      };
+      animate();
+      document.getElementById('insert-val').value = '';
+    }
+
+    function doSearch() {
+      const val = parseInt(document.getElementById('search-val').value);
+      if (isNaN(val)) return;
+      const bucket = getHash(val);
+      const found = hashTable[bucket].includes(val);
+
+      drawHashAnim(val, bucket, 3);
+      renderTable(bucket, val, found);
+      if (found) {
+        showDesc('success', `✅ Encontrado! ${val} está no bucket [${bucket}]. hash(${val}) = ${val} % ${tableSize} = ${bucket}.`);
+      } else {
+        showDesc('danger', `❌ Não encontrado. Bucket [${bucket}] não contém ${val}. Verificamos ${hashTable[bucket].length} elemento(s) na cadeia.`);
+      }
+      updateStats();
+      setTimeout(() => renderTable(-1), 2000);
+    }
+
+    function showDesc(type, msg) {
+      const el = document.getElementById('step-desc');
+      const icons = { success: '✅', danger: '❌', info: 'ℹ️' };
+      el.innerHTML = `<div class="step-title">${icons[type] || ''} Resultado</div><div class="step-desc">${msg}</div>`;
+    }
+
+    function updateStats() {
+      const total = hashTable.reduce((s, b) => s + b.length, 0);
+      const load = (total / tableSize).toFixed(2);
+      const maxChain = Math.max(...hashTable.map(b => b.length));
+      document.getElementById('stats-bar').innerHTML = [
+        { label: 'Elementos', val: total }, { label: 'Tamanho', val: tableSize }, { label: 'Fator de carga (α)', val: load }, { label: 'Maior cadeia', val: maxChain }
+      ].map(s => `<div class="stat-item"><span class="stat-label">${s.label}:</span><span class="stat-value">${s.val}</span></div>`).join('');
+    }
+
+    function clearTable() { initTable(); updateStats(); }
+
+    function doDemo() {
+      clearTable();
+      const vals = [15, 22, 7, 35, 48, 29, 14, 63];
+      let i = 0;
+      const next = () => {
+        if (i >= vals.length) return;
+        document.getElementById('insert-val').value = vals[i++];
+        doInsert();
+        setTimeout(next, 1800);
+      };
+      next();
+    }
+
+    window.addEventListener('load', () => {
+      initTable();
+      updateStats();
+      // Init anim canvas
+      const c = document.getElementById('hash-anim-canvas');
+      c.width = c.parentElement.clientWidth; c.height = 260;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = C.muted; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Insira um valor para ver o cálculo do hash', c.width / 2, c.height / 2);
+    });
+
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

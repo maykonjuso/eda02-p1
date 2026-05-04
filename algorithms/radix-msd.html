@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Radix Sort MSD – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .digit-highlight {
+      display: inline-block;
+      background: var(--warning);
+      color: #000;
+      font-weight: bold;
+      padding: 0 2px;
+      border-radius: 3px
+    }
+
+    .buckets-viz {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      padding: 8px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      min-height: 60px
+    }
+
+    .bucket-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px
+    }
+
+    .bucket-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: monospace;
+      font-weight: bold
+    }
+
+    .bucket-item {
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: monospace;
+      font-weight: bold;
+      width: 100%;
+      text-align: center
+    }
+
+    .digit-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+      align-items: center
+    }
+
+    .digit-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 0.9rem;
+      border: 2px solid transparent
+    }
+
+    .recursion-tree {
+      padding: 8px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      max-height: 120px;
+      overflow-y: auto;
+      margin-bottom: 8px
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Radix Sort MSD</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔤 <span>Radix Sort MSD</span></h1>
+      <p class="algo-subtitle">
+        Versão <strong>recursiva</strong> do Radix Sort que processa do dígito
+        <strong>mais ao menos significativo</strong> (Most Significant Digit).
+        Divide em buckets por dígito e ordena cada bucket recursivamente.
+        Pode terminar mais cedo que o LSD para dados com poucos dígitos distintos.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Tempo</div>
+        <div class="info-box-value" style="color:var(--success)">O(d·(n+k))</div>
+        <div class="info-box-sub">Igual ao LSD no pior caso</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n+d)</div>
+        <div class="info-box-sub">Recursão + temporário</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📐</div>
+        <div class="info-box-title">Direção</div>
+        <div class="info-box-value" style="color:var(--info)">MSD → LSD</div>
+        <div class="info-box-sub">Centenas → Dezenas → …</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🌲</div>
+        <div class="info-box-title">Estrutura</div>
+        <div class="info-box-value" style="color:var(--purple)">Recursivo</div>
+        <div class="info-box-sub">Divide e conquista</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização – Do Dígito Mais ao Menos Significativo</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="329, 457, 657, 839, 436, 720, 355"
+            style="width:270px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="800"></label>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Array atual (dígito em destaque):</div>
+      <div id="digit-row" class="digit-row"
+        style="margin-bottom:8px;min-height:40px;padding:8px;background:var(--bg-primary);border-radius:8px"></div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Buckets (0–9) — subarray atual:</div>
+      <div id="buckets-viz" class="buckets-viz"></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Chamadas recursivas:</div>
+      <div class="recursion-tree" id="rec-tree">—</div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. MSD começa pela centena, depois recursivamente
+          processa cada bucket pela dezena e depois unidade.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">LSD vs MSD</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Aspecto</th>
+            <th>LSD</th>
+            <th>MSD</th>
+          </tr>
+          <tr>
+            <td>Direção</td>
+            <td>Unidades primeiro</td>
+            <td>Maior dígito primeiro</td>
+          </tr>
+          <tr>
+            <td>Estrutura</td>
+            <td>Iterativa</td>
+            <td>Recursiva</td>
+          </tr>
+          <tr>
+            <td>Estabilidade</td>
+            <td class="best">Estável</td>
+            <td class="worst">Instável*</td>
+          </tr>
+          <tr>
+            <td>Terminação</td>
+            <td>Sempre d passos</td>
+            <td>Pode ser mais rápido</td>
+          </tr>
+          <tr>
+            <td>Memória</td>
+            <td>O(n+k)</td>
+            <td>O(n+d·k)</td>
+          </tr>
+          <tr>
+            <td>Strings</td>
+            <td>Difícil</td>
+            <td>Natural!</td>
+          </tr>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Como Funciona</div>
+        <ol class="steps-list">
+          <li>Encontra o maior dígito (nível mais alto).</li>
+          <li>Distribui TODOS os elementos em 10 buckets pelo MSD.</li>
+          <li>Para cada bucket não-vazio: ordena recursivamente pelo próximo dígito.</li>
+          <li>Concatena os buckets em ordem (0,1,2,...,9).</li>
+          <li>Caso base: quando chegamos no último dígito (exp=1) ou bucket tem ≤1 elemento.</li>
+        </ol>
+      </div>
+    </div>
+
+  <div class="teoria">
+    <h2>Teoria Aprofundada — Radix Sort MSD</h2>
+
+    <h3>1. MSD vs LSD: Uma Diferença Fundamental</h3>
+    <p>Enquanto o LSD usa passes sequenciais (mais simples), o MSD usa uma abordagem recursiva tipo dividir-para-conquistar. A diferença não é apenas de direção — é uma mudança de paradigma:</p>
+    <div class="two-panel">
+      <div>
+        <strong>LSD (Least Significant Digit):</strong>
+        <ul>
+          <li>d passes sequenciais sobre o array inteiro</li>
+          <li>Cada passe é um Counting Sort estável</li>
+          <li>Simples, sem recursão</li>
+          <li>Processa todos os elementos em todos os passes</li>
+        </ul>
+      </div>
+      <div>
+        <strong>MSD (Most Significant Digit):</strong>
+        <ul>
+          <li>Divide por bucket pelo dígito mais significativo</li>
+          <li>Ordena cada bucket recursivamente pelo próximo dígito</li>
+          <li>Buckets com ≤1 elemento são casos base</li>
+          <li>Potencialmente processa muito menos elementos por nível</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>2. Analogia com Quick Sort e Merge Sort</h3>
+    <p>Radix MSD tem estrutura similar ao Quick Sort, mas ao invés de um pivô, usa k buckets (k = base):</p>
+    <div class="callout callout-info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-text"><strong>Radix MSD ≈ Multi-Way Quick Sort:</strong> Enquanto Quick Sort divide em 2 grupos (≤pivô e &gt;pivô), o Radix MSD divide em k grupos pelo dígito atual. A recursão termina quando grupos têm tamanho ≤1. A diferença é que Radix MSD é determinístico e não precisa de pivô — o dígito atual decide tudo.</div>
+    </div>
+
+    <h3>3. Análise de Complexidade: Casos Interessantes</h3>
+    <p>Para o MSD, a complexidade depende da distribuição dos dados:</p>
+    <div class="derivation">
+      <span class="d-step">Pior caso: todos os elementos diferem apenas no último dígito</span>
+      <span class="d-result">O(d · n) = O(d · n) — mesmo custo que LSD</span>
+      <span class="d-step">Melhor caso: todos os elementos são distintos pelo primeiro dígito</span>
+      <span class="d-result">O(n) — um único passe distribui n elementos em k buckets, cada bucket tem 1 elemento</span>
+      <span class="d-step">Caso médio para n valores uniformemente distribuídos em [0, b^d):</span>
+      <span class="d-result">O(n + k·d) ≈ O(n) quando k·d é O(n)</span>
+      <span class="d-step">Early termination: se em algum nível todos os buckets têm ≤1 elemento</span>
+      <span class="d-result">Algoritmo termina em menos de d níveis completos</span>
+    </div>
+
+    <h3>4. Traço Manual Completo</h3>
+    <p>Array: <code>[329, 457, 657, 839, 436, 720, 355]</code>, base 10</p>
+    <table class="trace-table">
+      <tr><th>Nível</th><th>Subarray</th><th>Dígito</th><th>Distribuição</th><th>Buckets formados</th></tr>
+      <tr>
+        <td>1 (centenas)</td>
+        <td>[329,457,657,839,436,720,355]</td>
+        <td>3,4,6,8,4,7,3</td>
+        <td>bucket[3]: [329,355], bucket[4]: [457,436], bucket[6]: [657], bucket[7]: [720], bucket[8]: [839]</td>
+        <td>5 buckets não-vazios</td>
+      </tr>
+      <tr>
+        <td>2a (dezenas, bucket[3])</td>
+        <td>[329, 355]</td>
+        <td>2,5</td>
+        <td>bucket[2]: [329], bucket[5]: [355]</td>
+        <td>2 buckets de 1 → caso base!</td>
+      </tr>
+      <tr>
+        <td>2b (dezenas, bucket[4])</td>
+        <td>[457, 436]</td>
+        <td>5,3</td>
+        <td>bucket[3]: [436], bucket[5]: [457]</td>
+        <td>2 buckets de 1 → caso base!</td>
+      </tr>
+      <tr>
+        <td>2c–2e</td>
+        <td>[657], [720], [839]</td>
+        <td>—</td>
+        <td>cada bucket tem 1 elemento → caso base imediato</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Concatenação</td>
+        <td colspan="4">[329, 355, 436, 457, 657, 720, 839] ✓</td>
+      </tr>
+    </table>
+    <p>Notável: o nível de unidades nunca foi necessário! O MSD detectou early termination nos níveis de dezenas.</p>
+
+    <h3>5. O Problema do Padding em Strings</h3>
+    <p>MSD é especialmente adequado para strings com comprimentos variados — isso seria problemático para LSD:</p>
+    <div class="formula-box">
+      Para LSD com strings: precisa de padding até o comprimento máximo → desperdiça trabalho<br>
+      Para MSD: quando uma string termina (caractere nulo), ela vai para um bucket especial (bucket[0])<br>
+      As strings mais curtas naturalmente terminam antes → sem padding necessário<br>
+      "a", "ab", "abc" → MSD processa correto sem padding
+    </div>
+    <div class="callout callout-success">
+      <div class="callout-icon">✅</div>
+      <div class="callout-text"><strong>Aplicação principal:</strong> Ordenação de strings de comprimento variável. Linguagem C ordena strings com <code>strcmp()</code> em O(n·L·log n), onde L é o comprimento médio. Radix MSD ordena em O(n·L) — linear no total de caracteres.</div>
+    </div>
+
+    <h3>6. American Flag Sort: MSD In-Place</h3>
+    <p>Uma variante chamada <em>American Flag Sort</em> (McIlroy & Bostic, 1993) faz MSD quase in-place:</p>
+    <ol>
+      <li>Conta ocorrências de cada dígito → count[]</li>
+      <li>Calcula posições iniciais de cada bucket → starts[]</li>
+      <li>Move elementos para as posições corretas usando ciclos de permutação → in-place!</li>
+      <li>Recurre em cada bucket</li>
+    </ol>
+    <div class="formula-box">
+      American Flag Sort: O(n·d) tempo, O(d·k) espaço adicional (apenas pilha de recursão e count[])<br>
+      Não precisa de array auxiliar de tamanho n, ao contrário do LSD<br>
+      Mas: o movimento in-place é instável
+    </div>
+
+    <h3>7. Árvore de Recursão do MSD</h3>
+    <p>A estrutura recursiva do MSD forma uma árvore k-ária (k = base):</p>
+    <div class="two-panel">
+      <div>
+        <strong>Profundidade da árvore:</strong>
+        <ul>
+          <li>Máximo: d níveis (número de dígitos)</li>
+          <li>Caso uniforme: O(log_k(n)) níveis até buckets tamanho 1</li>
+          <li>Pior caso: d níveis completos</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Custo por nível:</strong>
+        <ul>
+          <li>Nível 0: distribuição de n elementos em k buckets = O(n)</li>
+          <li>Nível 1: soma dos tamanhos dos buckets = n = O(n)</li>
+          <li>Cada nível custa O(n) total no pior caso</li>
+          <li>d níveis → O(d·n) total</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>8. MSD e a Ordenação de Sufixos</h3>
+    <p>Uma aplicação avançada do Radix MSD é na construção de <strong>Suffix Arrays</strong> — estrutura usada em bioinformática e compressão de dados:</p>
+    <ul>
+      <li>Todos os sufixos de uma string S formam um conjunto de strings de comprimento variável</li>
+      <li>Radix MSD ordena esses sufixos em O(n·L) onde n = número de sufixos e L = comprimento médio</li>
+      <li>Algoritmos de suffix array (DC3, SA-IS) usam variantes de Radix Sort</li>
+      <li>Aplicações: busca de padrões, LCP (Longest Common Prefix), compressão BWT</li>
+    </ul>
+
+    <h3>9. Instabilidade do MSD e Como Contorná-la</h3>
+    <p>O MSD padrão é instável porque a distribuição em buckets pode reordenar elementos com o mesmo dígito atual:</p>
+    <div class="callout callout-warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-text"><strong>Exemplo de instabilidade:</strong> Se temos (5★, 5☆) — dois elementos com valor 5 mas dados diferentes — e um sort interno de bucket reordena para (5☆, 5★), a estabilidade foi quebrada. Para MSD estável: usar Counting Sort estável dentro de cada bucket (como LSD), com O(n+k) espaço adicional.</div>
+    </div>
+
+    <h3>10. Comparação de Performance em Benchmarks Reais</h3>
+    <table class="trace-table">
+      <tr><th>Algoritmo</th><th>n=10⁴</th><th>n=10⁶</th><th>n=10⁸</th><th>Vantagem</th></tr>
+      <tr><td>Quick Sort</td><td>rápido</td><td>rápido</td><td>lento (cachemiss)</td><td>n pequeno a médio</td></tr>
+      <tr><td>Radix LSD (base 256)</td><td>overhead</td><td>muito rápido</td><td>muito rápido</td><td>inteiros grandes n</td></tr>
+      <tr><td>Radix MSD</td><td>overhead</td><td>rápido (early term.)</td><td>rápido</td><td>strings / dados com prefixos</td></tr>
+      <tr><td>std::sort (IntroSort)</td><td>muito rápido</td><td>rápido</td><td>médio</td><td>uso geral C++</td></tr>
+    </table>
+    <p>Para inteiros de 64 bits em arrays com n &gt; 10⁶, Radix Sort (LSD com base 256 = 8 passes) é tipicamente 2–5× mais rápido que std::sort em benchmarks modernos, principalmente por evitar comparações de branch prediction e por ter padrões de acesso mais previsíveis.</p>
+  </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">radixSortMSD</span>(arr, exp):
+    <span class="kw">se</span> comprimento(arr) ≤ 1 <span class="kw">ou</span> exp < 1:
+        <span class="kw">retorne</span> arr                    <span class="cm">// caso base</span>
+
+    <span class="cm">// Distribuir em 10 buckets pelo dígito atual (MSD)</span>
+    buckets ← array de 10 listas vazias
+    <span class="kw">para cada</span> x <span class="kw">em</span> arr:
+        d ← (x / exp) % 10
+        buckets[d].adicionar(x)
+
+    <span class="cm">// Recursivamente ordenar cada bucket pelo próximo dígito</span>
+    resultado ← []
+    <span class="kw">para</span> d <span class="kw">de</span> 0 <span class="kw">até</span> 9:
+        <span class="kw">se</span> comprimento(buckets[d]) > 0:
+            sub ← radixSortMSD(buckets[d], exp / 10)
+            resultado.estender(sub)
+
+    <span class="kw">retorne</span> resultado
+
+<span class="cm">// Chamada inicial:</span>
+<span class="cm">// exp = 10^(número de dígitos do máximo - 1)</span>
+exp ← 10 ^ (comprimento(string(max(arr))) - 1)
+resultado ← radixSortMSD(arr, exp)</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">radix_sort_msd</span>(arr, exp=<span class="nm">None</span>):
+    <span class="kw">if</span> len(arr) <= <span class="nm">1</span>: <span class="kw">return</span> arr
+
+    <span class="kw">if</span> exp <span class="kw">is</span> <span class="nm">None</span>:
+        max_val = max(arr)
+        exp = <span class="nm">10</span> ** (len(str(max_val)) - <span class="nm">1</span>)
+
+    <span class="kw">if</span> exp < <span class="nm">1</span>: <span class="kw">return</span> arr
+
+    <span class="cm"># Distribuir em buckets pelo dígito atual (MSD)</span>
+    buckets = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="nm">10</span>)]
+    <span class="kw">for</span> x <span class="kw">in</span> arr:
+        d = (x // exp) % <span class="nm">10</span>
+        buckets[d].append(x)
+
+    <span class="cm"># Recursivamente ordenar cada bucket</span>
+    result = []
+    <span class="kw">for</span> bucket <span class="kw">in</span> buckets:
+        <span class="kw">if</span> bucket:
+            result.extend(radix_sort_msd(bucket, exp // <span class="nm">10</span>))
+
+    <span class="kw">return</span> result
+
+arr = [<span class="nm">329</span>, <span class="nm">457</span>, <span class="nm">657</span>, <span class="nm">839</span>, <span class="nm">436</span>, <span class="nm">720</span>, <span class="nm">355</span>]
+print(radix_sort_msd(arr))  <span class="cm"># [329, 355, 436, 457, 657, 720, 839]</span></pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Radix Sort MSD</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function getDigit(num, exp) { return Math.floor(num / exp) % 10; }
+    function getInitExp(arr) {
+      const max = Math.max(...arr);
+      return Math.pow(10, String(max).length - 1);
+    }
+
+    function generateSteps(arr) {
+      const s = [];
+      const n = arr.length;
+      const maxVal = Math.max(...arr);
+      const initExp = getInitExp(arr);
+      let callStack = [];
+      let result = [...arr];
+
+      s.push({ arr: [...arr], exp: initExp, subArr: arr, hlIdx: -1, buckets: Array.from({ length: 10 }, () => []), recTree: [], desc: `Iniciando Radix Sort MSD. Máximo=${maxVal}, exp inicial=${initExp}.`, detail: `MSD ordena recursivamente. Cada bucket é ordenado por um dígito menor.`, stats: [{ label: 'exp inicial', val: initExp }] });
+
+      function msd(subArr, exp, depth, prefix) {
+        if (subArr.length <= 1 || exp < 1) return subArr;
+        const expName = exp === 1 ? 'Unidades' : exp === 10 ? 'Dezenas' : exp === 100 ? 'Centenas' : 'exp=' + exp;
+        callStack = [...callStack, `${'  '.repeat(depth)}msd([${subArr.join(',')}], exp=${exp})`];
+
+        s.push({ arr: [...result], exp, subArr: [...subArr], hlIdx: -1, buckets: Array.from({ length: 10 }, () => []), recTree: [...callStack], desc: `Chamada msd depth=${depth}: [${subArr.join(', ')}] pelo dígito ${expName}`, detail: ``, stats: [{ label: 'Profundidade', val: depth }, { label: 'exp', val: exp }, { label: 'Tamanho', val: subArr.length }] });
+
+        const buckets = Array.from({ length: 10 }, () => []);
+        for (let i = 0; i < subArr.length; i++) {
+          const d = getDigit(subArr[i], exp);
+          buckets[d].push(subArr[i]);
+          s.push({ arr: [...result], exp, subArr: [...subArr], hlIdx: i, buckets: buckets.map(b => [...b]), recTree: [...callStack], desc: `${subArr[i]} → bucket[${d}] (dígito ${expName.toLowerCase()} = ${d})`, detail: `(${subArr[i]} / ${exp}) % 10 = ${d}`, stats: [{ label: 'Elemento', val: subArr[i] }, { label: 'Bucket', val: d }] });
+        }
+
+        const sorted = [];
+        for (let d = 0; d < 10; d++) {
+          if (buckets[d].length > 0) {
+            const subSorted = msd(buckets[d], Math.floor(exp / 10), depth + 1, prefix + d);
+            sorted.push(...subSorted);
+          }
+        }
+
+        // Update result (approximately)
+        s.push({ arr: [...result], exp, subArr: [...sorted], hlIdx: -1, buckets: buckets.map(b => [...b]), recTree: [...callStack], desc: `Bucket ${depth}: subarray ordenado → [${sorted.join(', ')}]`, detail: `Recursão de profundidade ${depth} concluída.`, stats: [{ label: 'Profundidade', val: depth }] });
+
+        callStack.pop();
+        return sorted;
+      }
+
+      const sortedResult = msd(arr, initExp, 0, '');
+      s.push({ arr: [...sortedResult], exp: 1, subArr: [...sortedResult], hlIdx: -1, buckets: Array.from({ length: 10 }, () => []), recTree: [], desc: '✅ Radix Sort MSD concluído!', detail: `Resultado: [${sortedResult.join(', ')}]`, stats: [{ label: 'Status', val: 'Concluído' }] });
+      return s;
+    }
+
+    function renderDigitRow(arr, exp) {
+      const container = document.getElementById('digit-row');
+      const maxStr = String(Math.max(...arr));
+      const digits = arr.map(v => {
+        const s = String(v).padStart(maxStr.length, '0');
+        const expPos = Math.log10(exp);
+        const digitPos = s.length - 1 - expPos;
+        const before = s.substring(0, digitPos < 0 ? 0 : digitPos);
+        const highlight = digitPos >= 0 && digitPos < s.length ? s.charAt(digitPos) : '?';
+        const after = s.substring(digitPos + 1);
+        return `<div class="digit-num" style="background:#1e293b;border-color:#374151">${before}<span class="digit-highlight">${highlight}</span>${after}</div>`;
+      });
+      container.innerHTML = digits.join('');
+    }
+
+    function renderBuckets(buckets) {
+      const container = document.getElementById('buckets-viz');
+      container.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const items = buckets[i] || [];
+        return `<div class="bucket-col"><div class="bucket-label">[${i}]</div>${items.map(v => `<div class="bucket-item">${v}</div>`).join('')}</div>`;
+      }).join('');
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value).filter(x => x >= 0);
+      if (!arr.length) return;
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, { comparing: step.hlIdx >= 0 ? [step.hlIdx] : [] });
+        renderDigitRow(step.arr.length ? step.arr : arr, step.exp);
+        renderBuckets(step.buckets);
+        const tree = document.getElementById('rec-tree');
+        tree.innerHTML = step.recTree?.join('<br>') || '—';
+      };
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(7, 100, 999).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

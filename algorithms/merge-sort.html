@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Merge Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .merge-viz {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      min-height: 300px;
+      overflow-y: auto
+    }
+
+    .merge-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap
+    }
+
+    .merge-block {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 13px;
+      transition: all .3s;
+      border: 1px solid transparent
+    }
+
+    .merge-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      min-width: 80px;
+      text-align: right;
+      margin-right: 8px
+    }
+
+    .merge-bracket {
+      color: var(--text-muted);
+      margin: 0 2px
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Merge Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔀 <span>Merge Sort</span></h1>
+      <p class="algo-subtitle">
+        Algoritmo <strong>dividir-para-conquistar</strong>: divide o array recursivamente ao meio até chegar em
+        subarrays de tamanho 1
+        (já ordenados por definição), depois mescla as partes em ordem.
+        <strong>Estável, previsível e O(n log n) sempre.</strong>
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Todos os Casos</div>
+        <div class="info-box-value" style="color:var(--success)">O(n log n)</div>
+        <div class="info-box-sub">Garantido, sem degradação</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n)</div>
+        <div class="info-box-sub">Array auxiliar necessário</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim</div>
+        <div class="info-box-sub">Preserva ordem de iguais</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔁</div>
+        <div class="info-box-title">Divisões</div>
+        <div class="info-box-value" style="color:var(--info)">log n</div>
+        <div class="info-box-sub">Níveis de recursão</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa – Divisão e Mesclagem</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="38, 27, 43, 3, 9, 82, 10" style="width:240px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="900"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;margin-bottom:6px">Árvore de divisão e
+        mesclagem:</div>
+      <div class="merge-viz" id="merge-tree"></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--accent)"></div>Não mesclado
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Copiando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Mesclado ✓
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Veja cada divisão e cada passo da mesclagem.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Fase 1: Divisão (Divide)</div>
+        <ol class="steps-list">
+          <li>Se <code>left &lt; right</code>: continue. Se não, retorne (base).</li>
+          <li>Calcula meio: <code>mid = (left + right) / 2</code>.</li>
+          <li>Chama recursivamente para metade esquerda: <code>mergeSort(arr, left, mid)</code>.</li>
+          <li>Chama recursivamente para metade direita: <code>mergeSort(arr, mid+1, right)</code>.</li>
+          <li>Mescla as duas metades ordenadas.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Fase 2: Mesclagem (Merge)</div>
+        <ol class="steps-list">
+          <li>Cria array auxiliar com os dois subarrays.</li>
+          <li>Dois ponteiros: <code>i</code> (esquerda) e <code>j</code> (direita).</li>
+          <li>Compara <code>esq[i]</code> com <code>dir[j]</code>: o menor vai para o resultado.</li>
+          <li>Avança o ponteiro do menor.</li>
+          <li>Copia os elementos restantes do lado que sobrou.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="teoria">
+      <h2>Teoria Aprofundada — Merge Sort</h2>
+
+      <h3>1. Paradigma Dividir-para-Conquistar</h3>
+      <p>Merge Sort é o exemplo mais puro do paradigma <strong>dividir-para-conquistar</strong> (divide-and-conquer),
+        introduzido por John von Neumann em 1945. O paradigma tem três fases:</p>
+      <div class="formula-box">
+        <strong>Dividir:</strong> Dividir o problema de tamanho n em a subproblemas de tamanho n/b<br>
+        <strong>Conquistar:</strong> Resolver recursivamente cada subproblema (base: n=1)<br>
+        <strong>Combinar:</strong> Combinar as soluções dos subproblemas para resolver o problema original
+      </div>
+      <p>Para Merge Sort: a=2 (dois subproblemas), b=2 (cada metade do tamanho), e a fase de combinar (merge) custa
+        O(n). Esta recorrência tem solução exata O(n log n).</p>
+
+      <h3>2. Equação de Recorrência e Teorema Mestre</h3>
+      <p>A recorrência do Merge Sort é:</p>
+      <div class="derivation">
+        <span class="d-step">T(n) = 2·T(n/2) + Θ(n), T(1) = Θ(1)</span>
+        <span class="d-result">Teorema Mestre: T(n) = aT(n/b) + f(n) com a=2, b=2, f(n)=Θ(n)</span>
+        <span class="d-step">Calcular n^{log_b(a)} = n^{log_2(2)} = n^1 = n</span>
+        <span class="d-result">Como f(n) = Θ(n) = Θ(n^{log_b a}): Caso 2 do Teorema Mestre</span>
+        <span class="d-step">Caso 2: f(n) = Θ(n^{log_b a} · log^k n) com k=0</span>
+        <span class="d-result">T(n) = Θ(n^{log_b a} · log n) = Θ(n log n) ✓</span>
+      </div>
+
+      <h3>3. Prova por Árvore de Recursão</h3>
+      <p>A prova visual mais intuitiva usa a árvore de recursão:</p>
+      <div class="two-panel">
+        <div>
+          <strong>Estrutura da árvore:</strong>
+          <ul>
+            <li>Nível 0 (raiz): 1 problema de tamanho n → custa n</li>
+            <li>Nível 1: 2 problemas de tamanho n/2 → custa 2·(n/2) = n</li>
+            <li>Nível 2: 4 problemas de tamanho n/4 → custa 4·(n/4) = n</li>
+            <li>Nível k: 2^k problemas de tamanho n/2^k → custa n</li>
+            <li>Último nível: n problemas de tamanho 1 → custa n</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Soma total:</strong>
+          <ul>
+            <li>Número de níveis = log₂n + 1</li>
+            <li>Custo por nível = n (constante!)</li>
+            <li>Total = n × (log₂n + 1) = Θ(n log n)</li>
+            <li>Todos os níveis têm o mesmo custo — isso é o que torna Merge Sort tão elegante</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-icon">🌳</div>
+        <div class="callout-text">A árvore de recursão de Merge Sort é <em>perfeitamente balanceada</em>: cada nível tem
+          exatamente custo n. Isso contrasta com Quick Sort onde o custo por nível varia dependendo dos pivôs
+          escolhidos.</div>
+      </div>
+
+      <h3>4. Número Exato de Comparações</h3>
+      <p>O número de comparações feitas pela fase de merge é pelo menos n−1 e no máximo n−1 também? Não — depende dos
+        dados:</p>
+      <div class="formula-box">
+        Mínimo de comparações para fundir dois arrays de tamanho p e q:<br>
+        min = max(p, q) comparações (todos do lado maior são maiores que todos do menor)<br>
+        max = p + q − 1 comparações (intercalação perfeita, cada elemento exceto o último exige comparação)
+      </div>
+      <div class="derivation">
+        <span class="d-step">Pior caso total (n = 2^k): resolver a recorrência C(n) = 2C(n/2) + (n-1)</span>
+        <span class="d-result">C(n) = n·log₂n − (n−1) ≈ n log n comparações</span>
+        <span class="d-step">Melhor caso total: arrays já ordenados (cada merge usa p comparações)</span>
+        <span class="d-result">C_best(n) = n/2 · log₂n = Θ(n log n) — ainda O(n log n)!</span>
+        <span class="d-step">Para n=8: pior caso = 8·3 − 7 = 17 comparações</span>
+        <span class="d-result">Para n=8: melhor caso = 8 (arrays divididos já ordenados) + 4 + 4 = melhor ainda
+          menor</span>
+      </div>
+
+      <h3>5. Análise de Espaço Auxiliar</h3>
+      <p>Merge Sort requer O(n) de espaço auxiliar — esta é sua maior desvantagem em comparação com Heap Sort e Quick
+        Sort (in-place).</p>
+      <div class="callout callout-warning">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-text"><strong>Por que O(n) e não O(n log n)?</strong> Apesar de haver log n níveis de
+          recursão, os arrays auxiliares em diferentes chamadas recursivas ocupam espaço na pilha que pode ser
+          reutilizado. O máximo de espaço ativo a qualquer momento é n (o array auxiliar do merge atual) + O(log n) para
+          a pilha de recursão = O(n).</div>
+      </div>
+      <p><strong>Merge Sort in-place?</strong> É teoricamente possível fazer merge in-place em O(n log n), mas as
+        implementações práticas são muito complexas e têm constantes grandes. O algoritmo de Kronrod (1969) demonstrou
+        isso teóricamente, mas nunca é usado na prática.</p>
+
+      <h3>6. Traço Manual Completo</h3>
+      <p>Array: <code>[38, 27, 43, 3, 9, 82, 10]</code></p>
+      <table class="trace-table">
+        <tr>
+          <th>Fase</th>
+          <th>Operação</th>
+          <th>Subarrays</th>
+        </tr>
+        <tr>
+          <td rowspan="6">Divisão</td>
+          <td>Divide [38,27,43,3,9,82,10]</td>
+          <td>[38,27,43,3] + [9,82,10]</td>
+        </tr>
+        <tr>
+          <td>Divide [38,27,43,3]</td>
+          <td>[38,27] + [43,3]</td>
+        </tr>
+        <tr>
+          <td>Divide [9,82,10]</td>
+          <td>[9,82] + [10]</td>
+        </tr>
+        <tr>
+          <td>Divide [38,27]</td>
+          <td>[38] + [27]</td>
+        </tr>
+        <tr>
+          <td>Divide [43,3]</td>
+          <td>[43] + [3]</td>
+        </tr>
+        <tr>
+          <td>Divide [9,82]</td>
+          <td>[9] + [82]</td>
+        </tr>
+        <tr>
+          <td rowspan="7">Conquista (merge)</td>
+          <td>Merge [38]+[27]</td>
+          <td>comp: 38&gt;27 → [27,38]</td>
+        </tr>
+        <tr>
+          <td>Merge [43]+[3]</td>
+          <td>comp: 43&gt;3 → [3,43]</td>
+        </tr>
+        <tr>
+          <td>Merge [9]+[82]</td>
+          <td>comp: 9&lt;82 → [9,82]</td>
+        </tr>
+        <tr>
+          <td>Merge [27,38]+[3,43]</td>
+          <td>27&gt;3→3; 27&lt;43→27; 38&lt;43→38; resto→43 = [3,27,38,43]</td>
+        </tr>
+        <tr>
+          <td>Merge [9,82]+[10]</td>
+          <td>9&lt;10→9; 82&gt;10→10; resto→82 = [9,10,82]</td>
+        </tr>
+        <tr>
+          <td>Merge [3,27,38,43]+[9,10,82]</td>
+          <td>3&lt;9→3; 9&gt;27→9; 10&lt;27→10; 27&lt;82→27; 38&lt;82→38; 43&lt;82→43; resto→82</td>
+        </tr>
+        <tr>
+          <td>Resultado final</td>
+          <td>[3, 9, 10, 27, 38, 43, 82] ✓</td>
+        </tr>
+      </table>
+      <p>Total de comparações neste exemplo: 1+1+1+3+2+6 = 14 comparações para n=7.</p>
+
+      <h3>7. Invariante de Loop da Função Merge</h3>
+      <div class="invariant-box">
+        <strong>Invariante da função merge(L, R, A):</strong> Antes de cada iteração, A[0..k−1] contém, em ordem
+        crescente, os k menores elementos das metades já processadas, mantendo a ordem relativa de elementos
+        iguais.<br><br>
+        <strong>Chave da estabilidade:</strong> Quando L[i] == R[j], colocamos L[i] primeiro ("se empate, prefere
+        esquerda"). Isso garante que elementos iguais mantenham a mesma ordem relativa que tinham no array original.
+      </div>
+
+      <h3>8. Por que Merge Sort é Estável?</h3>
+      <p>A estabilidade vem da condição de merge: ao comparar L[i] com R[j], quando L[i] ≤ R[j], copiamos L[i]. Isso
+        garante que entre elementos iguais, o que estava à esquerda (e portanto tinha índice original menor) é copiado
+        primeiro.</p>
+      <div class="callout callout-success">
+        <div class="callout-icon">✅</div>
+        <div class="callout-text"><strong>Prova informal:</strong> Dois elementos iguais A[p] e A[q] com p &lt; q sempre
+          terminam em subarrays distintos durante a divisão. Quando suas subarrays são fundidas, A[p] está na metade
+          esquerda e A[q] na direita. A condição de merge copia A[p] primeiro → estabilidade preservada.</div>
+      </div>
+
+      <h3>9. Natural Merge Sort</h3>
+      <p>Uma variante que aproveita sequências já ordenadas no input ("runs"):</p>
+      <ol>
+        <li>Identifica <em>runs</em> naturais (sequências crescentes) no array</li>
+        <li>Mescla runs adjacentes repetidamente até restar apenas um</li>
+      </ol>
+      <div class="formula-box">
+        Seja r = número de runs no array de entrada<br>
+        Complexidade: O(n log r) onde 1 ≤ r ≤ n<br>
+        Melhor caso (já ordenado, r=1): O(n) — só percorre sem mesclar<br>
+        Pior caso (ordem inversa, r=n): O(n log n)
+      </div>
+      <p>O <strong>Timsort</strong> (usado em Python e Java) é uma evolução do Natural Merge Sort que usa runs mínimos
+        de tamanho 32–64 e os pré-processa com Insertion Sort para garantir eficiência em arrays do mundo real.</p>
+
+      <h3>10. Bottom-up vs Top-down Merge Sort</h3>
+      <div class="two-panel">
+        <div>
+          <strong>Top-down (recursivo):</strong>
+          <ul>
+            <li>Divide recursivamente até tamanho 1</li>
+            <li>Pilha de recursão usa O(log n) espaço</li>
+            <li>Mais natural e legível</li>
+            <li>Pode ter overhead de chamadas de função</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Bottom-up (iterativo):</strong>
+          <ul>
+            <li>Começa mesclando pares de tamanho 1, depois 2, 4, 8...</li>
+            <li>Sem recursão → sem overhead de pilha</li>
+            <li>O(1) espaço de pilha + O(n) para o merge</li>
+            <li>Mesma complexidade assintótica</li>
+            <li>Ver arquivo Merge Iterativo para detalhes</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>11. Aplicações em Ordenação Externa</h3>
+      <p>Merge Sort é o algoritmo dominante quando os dados não cabem na memória RAM (<em>external sorting</em>):</p>
+      <ol>
+        <li><strong>Fase 1 - Criação de runs:</strong> Carrega blocos de dados que cabem na RAM, ordena com Heap Sort ou
+          Insertion Sort, grava como "run" ordenado no disco</li>
+        <li><strong>Fase 2 - Merge de k vias:</strong> Mescla k runs simultaneamente usando uma priority queue de k
+          elementos — um de cada run</li>
+      </ol>
+      <div class="formula-box">
+        k-way merge: O(n log k) comparações com heap de k elementos<br>
+        Para disco com B bytes de bloco, n bytes totais, M bytes de RAM:<br>
+        Número de passes: ⌈log_{M/B}(n/M)⌉ + 1<br>
+        Cada passo lê e escreve n bytes → custo total de I/O: O((n/B) · log_{M/B}(n/M))
+      </div>
+      <p>Bancos de dados relacionais (PostgreSQL, Oracle) usam exact this quando fazem ORDER BY em tabelas maiores que a
+        memória disponível.</p>
+
+      <h3>12. Limite Inferior para Ordenação por Comparação</h3>
+      <p>Merge Sort é assintoticamente ótimo entre algoritmos baseados em comparação:</p>
+      <div class="derivation">
+        <span class="d-step">Qualquer algoritmo de ordenação por comparação precisa distinguir entre n!
+          permutações</span>
+        <span class="d-result">Uma árvore de decisão binária para n! folhas tem altura ≥ ⌈log₂(n!)⌉</span>
+        <span class="d-step">Pela fórmula de Stirling: log₂(n!) ≈ n·log₂n − n·log₂e ≈ n·log₂n − 1.44n</span>
+        <span class="d-result">Portanto: qualquer algoritmo de comparação usa Ω(n log n) comparações no pior caso</span>
+        <span class="d-step">Merge Sort usa ≤ n·log₂n comparações</span>
+        <span class="d-result">Merge Sort é ótimo a menos de constantes multiplicativas ✓</span>
+      </div>
+      <div class="callout callout-info">
+        <div class="callout-icon">🏆</div>
+        <div class="callout-text">O limite inferior Ω(n log n) significa que nenhum algoritmo de comparação pode ser
+          assintoticamente melhor que Merge Sort. Para superar O(n log n), é preciso usar propriedades adicionais dos
+          dados (como Radix Sort, Counting Sort).</div>
+      </div>
+
+      <h3>13. Merge Sort em Listas Ligadas</h3>
+      <p>Merge Sort é especialmente adequado para listas ligadas, onde Quick Sort e Heap Sort têm dificuldades:</p>
+      <ul>
+        <li>Encontrar o meio: usa dois ponteiros (rápido e lento) → O(n)</li>
+        <li>Merge: apenas redireciona ponteiros, sem array auxiliar → O(n) espaço extra = O(1)!</li>
+        <li>Para listas ligadas, Merge Sort é O(n log n) tempo e O(log n) espaço (pilha)</li>
+      </ul>
+      <p>Python's <code>list.sort()</code> e Java's <code>Collections.sort()</code> usam Timsort (baseado em Merge
+        Sort). C++'s <code>std::stable_sort</code> também usa Merge Sort (ou Timsort).</p>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">mergeSort</span>(arr, esq, dir):
+    <span class="kw">se</span> esq >= dir: <span class="kw">retorne</span>    <span class="cm">// caso base: 1 elemento</span>
+
+    mid ← (esq + dir) / 2
+    mergeSort(arr, esq, mid)       <span class="cm">// ordena metade esquerda</span>
+    mergeSort(arr, mid+1, dir)     <span class="cm">// ordena metade direita</span>
+    merge(arr, esq, mid, dir)      <span class="cm">// mescla as duas metades</span>
+
+<span class="kw">função</span> <span class="fn">merge</span>(arr, esq, mid, dir):
+    temp ← cópia de arr[esq..dir]
+    i ← esq                        <span class="cm">// ponteiro para metade esquerda</span>
+    j ← mid + 1                    <span class="cm">// ponteiro para metade direita</span>
+    k ← esq                        <span class="cm">// ponteiro para array original</span>
+
+    <span class="kw">enquanto</span> i ≤ mid <span class="kw">e</span> j ≤ dir:
+        <span class="kw">se</span> temp[i] ≤ temp[j]:
+            arr[k] ← temp[i]; i ← i + 1
+        <span class="kw">senão</span>:
+            arr[k] ← temp[j]; j ← j + 1
+        k ← k + 1
+
+    <span class="cm">// Copiar resto da esquerda (se houver)</span>
+    <span class="kw">enquanto</span> i ≤ mid:
+        arr[k] ← temp[i]; i ← i + 1; k ← k + 1
+
+    <span class="cm">// (resto da direita já está no lugar)</span></pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">merge_sort</span>(arr):
+    <span class="kw">if</span> len(arr) <= <span class="nm">1</span>:
+        <span class="kw">return</span> arr
+    mid = len(arr) // <span class="nm">2</span>
+    esq = merge_sort(arr[:mid])
+    dir = merge_sort(arr[mid:])
+    <span class="kw">return</span> merge(esq, dir)
+
+<span class="kw">def</span> <span class="fn">merge</span>(esq, dir):
+    resultado = []
+    i = j = <span class="nm">0</span>
+    <span class="kw">while</span> i < len(esq) <span class="kw">and</span> j < len(dir):
+        <span class="kw">if</span> esq[i] <= dir[j]:
+            resultado.append(esq[i]); i += <span class="nm">1</span>
+        <span class="kw">else</span>:
+            resultado.append(dir[j]); j += <span class="nm">1</span>
+    resultado.extend(esq[i:])
+    resultado.extend(dir[j:])
+    <span class="kw">return</span> resultado
+
+arr = [<span class="nm">38</span>, <span class="nm">27</span>, <span class="nm">43</span>, <span class="nm">3</span>, <span class="nm">9</span>, <span class="nm">82</span>, <span class="nm">10</span>]
+print(merge_sort(arr))  <span class="cm"># [3, 9, 10, 27, 38, 43, 82]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">mergeSort</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> esq, <span class="kw">int</span> dir) {
+    <span class="kw">if</span> (esq >= dir) <span class="kw">return</span>;
+    <span class="kw">int</span> mid = (esq + dir) / <span class="nm">2</span>;
+    mergeSort(arr, esq, mid);
+    mergeSort(arr, mid + <span class="nm">1</span>, dir);
+    merge(arr, esq, mid, dir);
+}
+
+<span class="kw">static void</span> <span class="fn">merge</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> esq, <span class="kw">int</span> mid, <span class="kw">int</span> dir) {
+    <span class="kw">int</span>[] tmp = Arrays.copyOfRange(arr, esq, dir + <span class="nm">1</span>);
+    <span class="kw">int</span> i = <span class="nm">0</span>, j = mid - esq + <span class="nm">1</span>, k = esq;
+    <span class="kw">while</span> (i <= mid - esq && j < tmp.length) {
+        <span class="kw">if</span> (tmp[i] <= tmp[j]) arr[k++] = tmp[i++];
+        <span class="kw">else</span>                  arr[k++] = tmp[j++];
+    }
+    <span class="kw">while</span> (i <= mid - esq) arr[k++] = tmp[i++];
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Merge Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis, allSteps = [];
+
+    function generateSteps(arr) {
+      const steps = [];
+      const a = [...arr];
+      const n = a.length;
+      let comps = 0, copies = 0;
+      const treeLog = [];
+
+      function addTreeEntry(level, label, items, state) {
+        treeLog.push({ level, label, items: [...items], state });
+      }
+
+      steps.push({ arr: [...a], hl: {}, desc: 'Array inicial. Vamos dividir recursivamente ao meio.', detail: `${n} elementos. log₂(${n}) ≈ ${Math.ceil(Math.log2(n))} níveis de recursão.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Cópias', val: 0 }] });
+
+      function mergeSort(arr, left, right, depth) {
+        if (left >= right) return;
+        const mid = Math.floor((left + right) / 2);
+
+        steps.push({ arr: [...a], hl: { comparing: Array.from({ length: right - left + 1 }, (_, i) => left + i) }, desc: `Dividir [${left}..${right}]: meio = ${mid}`, detail: `Esquerda: [${left}..${mid}], Direita: [${mid + 1}..${right}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+
+        mergeSort(arr, left, mid, depth + 1);
+        mergeSort(arr, mid + 1, right, depth + 1);
+
+        // Merge
+        const leftArr = a.slice(left, mid + 1);
+        const rightArr = a.slice(mid + 1, right + 1);
+        let i = 0, j = 0, k = left;
+
+        steps.push({ arr: [...a], hl: { low: left, high: right, mid }, desc: `Mesclar [${left}..${mid}] + [${mid + 1}..${right}]`, detail: `Esq: [${leftArr.join(', ')}] | Dir: [${rightArr.join(', ')}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+
+        while (i < leftArr.length && j < rightArr.length) {
+          comps++;
+          const taking = leftArr[i] <= rightArr[j] ? 'esq' : 'dir';
+          steps.push({ arr: [...a], hl: { comparing: [left + i, mid + 1 + j] }, desc: `Comparar ${leftArr[i]} (esq[${i}]) vs ${rightArr[j]} (dir[${j}]) → tomar ${taking === 'esq' ? leftArr[i] : rightArr[j]}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+          if (leftArr[i] <= rightArr[j]) { a[k++] = leftArr[i++]; }
+          else { a[k++] = rightArr[j++]; }
+          copies++;
+          steps.push({ arr: [...a], hl: { swapping: [k - 1] }, desc: `Copiado ${a[k - 1]} para posição [${k - 1}]`, detail: `Array parcial: [${a.slice(left, k).join(', ')}...]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+        }
+        while (i < leftArr.length) { a[k++] = leftArr[i++]; copies++; }
+        while (j < rightArr.length) { a[k++] = rightArr[j++]; copies++; }
+        steps.push({ arr: [...a], hl: { sorted: Array.from({ length: right - left + 1 }, (_, i) => left + i) }, desc: `✓ [${left}..${right}] mesclado: [${a.slice(left, right + 1).join(', ')}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+      }
+
+      mergeSort(a, 0, n - 1, 0);
+      steps.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, desc: '✅ Merge Sort concluído!', detail: `Total: ${comps} comparações, ${copies} cópias.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+      return steps;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      if (!arr.length) return;
+      allSteps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, step.hl);
+      };
+      vis.setSteps(allSteps);
+      renderMergeTree(arr);
+    }
+
+    function renderMergeTree(arr) {
+      const container = document.getElementById('merge-tree');
+      if (!arr.length) return;
+      const n = arr.length;
+      let html = '';
+      // Show levels
+      function buildLevels(items, depth, maxDepth) {
+        if (depth > maxDepth) return;
+        if (items.length <= 1) return;
+        const mid = Math.floor(items.length / 2);
+        const left = items.slice(0, mid);
+        const right = items.slice(mid);
+        buildLevels(left, depth + 1, maxDepth);
+        buildLevels(right, depth + 1, maxDepth);
+      }
+      // Simplified tree representation
+      const levels = [arr];
+      function addLevel(arrs) {
+        const next = [];
+        let hasMulti = false;
+        for (const a of arrs) {
+          if (a.length > 1) {
+            const mid = Math.floor(a.length / 2);
+            next.push(a.slice(0, mid), a.slice(mid));
+            hasMulti = true;
+          } else {
+            next.push(a);
+          }
+        }
+        if (hasMulti) { levels.push(next); addLevel(next); }
+      }
+      addLevel(levels[0].map(x => [x]));
+      levels.length = 1;
+      let cur = [arr];
+      function expand(arrs) {
+        const next = [];
+        let any = false;
+        for (const a of arrs) {
+          if (a.length > 1) {
+            const m = Math.floor(a.length / 2);
+            next.push(a.slice(0, m), a.slice(m));
+            any = true;
+          } else next.push(a);
+        }
+        if (any) { levels.push([...next]); expand(next); }
+      }
+      expand(cur);
+
+      for (const level of levels) {
+        html += '<div class="merge-row">';
+        const isDivide = level.some(a => a.length > 1);
+        for (const group of level) {
+          for (const val of group) {
+            html += `<div class="merge-block" style="background:${isDivide ? '#1e1b4b' : '#064e3b'};border-color:${isDivide ? C.def : C.found};color:${C.text}">${val}</div>`;
+          }
+          html += '<span class="merge-bracket"> | </span>';
+        }
+        html += '</div>';
+      }
+      container.innerHTML = html;
+    }
+
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(8, 1, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Shell Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Shell Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🐚 <span>Shell Sort</span></h1>
+      <p class="algo-subtitle">
+        Melhoria do Insertion Sort que usa um <strong>gap decrescente</strong>.
+        Compara elementos distantes h posições, reduzindo inversões rapidamente antes de
+        fazer o insertion sort final com gap=1. Inventado por Donald Shell em 1959.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Melhor Caso</div>
+        <div class="info-box-value" style="color:var(--success)">O(n log n)</div>
+        <div class="info-box-sub">Sequência de Knuth</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n log²n)</div>
+        <div class="info-box-sub">Depende da sequência de gaps</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n^1.5)</div>
+        <div class="info-box-sub">Gaps de Hibbard</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--info)">O(1)</div>
+        <div class="info-box-sub">In-place</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="23, 29, 15, 19, 31, 7, 9, 5, 2"
+            style="width:260px"></label>
+        <label>Sequência:
+          <select id="gap-seq"
+            style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-size:0.85rem">
+            <option value="shell">Shell (n/2, n/4...)</option>
+            <option value="knuth" selected>Knuth (1,4,13,40...)</option>
+            <option value="hibbard">Hibbard (1,3,7,15...)</option>
+          </select>
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="900"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando (gap)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Trocando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--info)"></div>Mesma subarray (gap)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Ordenado ✓
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Observe como gaps maiores resolvem inversões
+          distantes rapidamente.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Sequências de Gap</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Sequência</th>
+            <th>Gaps (n=16)</th>
+            <th>Pior Caso</th>
+          </tr>
+          <tr>
+            <td>Shell (original)</td>
+            <td class="avg">8, 4, 2, 1</td>
+            <td class="worst">O(n²)</td>
+          </tr>
+          <tr>
+            <td>Hibbard (2ᵏ-1)</td>
+            <td class="avg">15, 7, 3, 1</td>
+            <td class="avg">O(n^1.5)</td>
+          </tr>
+          <tr>
+            <td>Knuth (3ᵏ-1)/2</td>
+            <td class="avg">13, 4, 1</td>
+            <td class="avg">O(n^1.5)</td>
+          </tr>
+          <tr>
+            <td>Sedgewick</td>
+            <td class="avg">9, 5, 1</td>
+            <td class="best">O(n^(4/3))</td>
+          </tr>
+        </table>
+        <ol class="steps-list" style="margin-top:12px">
+          <li>Calcula sequência de gaps até <code>gap &lt; n</code>.</li>
+          <li>Para cada gap (decrescente): faz insertion sort com esse gap.</li>
+          <li>Repete até gap = 1 (insertion sort padrão).</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Por que funciona melhor que Insertion Sort?</div>
+        <div class="callout callout-info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Redução de inversões em massa</strong>: Com gap=4, um elemento em posição
+            incorreta pode pular 4 posições de uma vez. O Insertion Sort normal só move 1 posição por operação. Gaps
+            grandes pré-ordenam o array, tornando o insertion sort final (gap=1) muito rápido.</div>
+        </div>
+        <div class="callout callout-success" style="margin-top:8px">
+          <div class="callout-icon">✅</div>
+          <div class="callout-text"><strong>Prático e simples</strong>: É significativamente melhor que O(n²) na prática
+            sem precisar de memória extra. Boa opção quando Merge Sort e Quick Sort são complicados demais de
+            implementar.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="teoria">
+      <h2>Teoria Aprofundada — Shell Sort</h2>
+
+      <h3>1. Origem e Motivação Histórica</h3>
+      <p>Donald Shell publicou o algoritmo em 1959 no artigo <em>"A High-Speed Sorting Procedure"</em>, tornando-o um
+        dos primeiros algoritmos de ordenação não-triviais da era computacional. A ideia central era superar a barreira
+        do O(n²) para dados em memória sem precisar de memória auxiliar. Shell observou que o Insertion Sort é muito
+        eficiente quando o array está <em>quase ordenado</em> — e decidiu usar essa propriedade deliberadamente,
+        pré-ordenando com gaps maiores.</p>
+      <div class="callout callout-info">
+        <div class="callout-icon">📜</div>
+        <div class="callout-text">A complexidade exata do Shell Sort para a sequência original (n/2, n/4, ...) só foi
+          formalmente provada como O(n²) no pior caso em 1969, 10 anos após a publicação. A análise de complexidade do
+          Shell Sort continua sendo um problema em aberto para algumas sequências.</div>
+      </div>
+
+      <h3>2. O Problema das Inversões no Insertion Sort</h3>
+      <p>Para entender por que o Shell Sort funciona, precisamos entender inversões. Uma <strong>inversão</strong> é um
+        par (i, j) onde i &lt; j mas A[i] &gt; A[j]. O Insertion Sort resolve exatamente uma inversão por operação de
+        deslocamento.</p>
+      <div class="formula-box">
+        Insertion Sort com k inversões: executa exatamente k deslocamentos<br>
+        Array aleatório: E[inversões] = n(n-1)/4 → O(n²) operações<br>
+        Array quase ordenado (c inversões, c pequeno): O(n + c) = O(n)
+      </div>
+      <p>O Shell Sort <strong>resolve várias inversões por operação</strong> ao trabalhar com gaps maiores. Um único
+        deslocamento com gap=h resolve a inversão entre elementos distantes h posições, que poderiam exigir h
+        deslocamentos separados no Insertion Sort padrão.</p>
+
+      <h3>3. Definição Formal: h-ordenado</h3>
+      <p>Um array é dito <strong>h-ordenado</strong> se toda subsequência formada por elementos a distâncias múltiplas
+        de h está ordenada. Formalmente:</p>
+      <div class="formula-box">
+        Array A é h-ordenado ⟺ A[i] ≤ A[i+h] para todo 0 ≤ i ≤ n−h−1
+      </div>
+      <p>O Shell Sort mantém uma propriedade crucial: <strong>se um array é h-ordenado e depois g-ordenado (g &lt; h),
+          ele ainda permanece h-ordenado</strong>. Esta propriedade é o que garante a correção do algoritmo.</p>
+      <div class="invariant-box">
+        <strong>Invariante de Progresso:</strong> Após processar o gap h_k, o array está h_k-ordenado, h_{k+1}-ordenado,
+        ..., h_t-ordenado (todos os gaps já processados). A propriedade de manter ordenação anterior é garantida pela
+        progressão decrescente de gaps.
+      </div>
+
+      <h3>4. Análise de Complexidade por Sequência de Gaps</h3>
+      <p>A complexidade do Shell Sort depende crucialmente da sequência de gaps escolhida. Este é um problema matemático
+        profundo, e algumas complexidades ainda não foram completamente determinadas:</p>
+      <table class="trace-table">
+        <tr>
+          <th>Sequência</th>
+          <th>Fórmula</th>
+          <th>Gaps para n=16</th>
+          <th>Pior Caso</th>
+          <th>Nº de passes</th>
+          <th>Autor / Ano</th>
+        </tr>
+        <tr>
+          <td>Shell original</td>
+          <td>⌊n/2⌋, ⌊n/4⌋, ..., 1</td>
+          <td>8, 4, 2, 1</td>
+          <td class="worst">O(n²)</td>
+          <td>O(log n)</td>
+          <td>Shell, 1959</td>
+        </tr>
+        <tr>
+          <td>Hibbard</td>
+          <td>2ᵏ − 1</td>
+          <td>15, 7, 3, 1</td>
+          <td class="avg">O(n^{3/2})</td>
+          <td>O(log n)</td>
+          <td>Hibbard, 1963</td>
+        </tr>
+        <tr>
+          <td>Papernov-Stasevich</td>
+          <td>2ᵏ + 1</td>
+          <td>17, 9, 5, 3, 1</td>
+          <td class="avg">O(n^{3/2})</td>
+          <td>O(log n)</td>
+          <td>1965</td>
+        </tr>
+        <tr>
+          <td>Pratt</td>
+          <td>2ᵖ·3^q</td>
+          <td>12, 9, 8, 6, 4, 3, 2, 1</td>
+          <td class="best">O(n log²n)</td>
+          <td>O(log²n)</td>
+          <td>Pratt, 1971</td>
+        </tr>
+        <tr>
+          <td>Knuth</td>
+          <td>(3ᵏ−1)/2</td>
+          <td>13, 4, 1</td>
+          <td class="avg">O(n^{3/2})</td>
+          <td>O(log n)</td>
+          <td>Knuth, 1973</td>
+        </tr>
+        <tr>
+          <td>Sedgewick</td>
+          <td>mistura de 9·4ᵏ − 9·2ᵏ + 1</td>
+          <td>41, 19, 5, 1</td>
+          <td class="best">O(n^{4/3})</td>
+          <td>O(log n)</td>
+          <td>Sedgewick, 1982</td>
+        </tr>
+        <tr>
+          <td>Ciura</td>
+          <td>1, 4, 10, 23, 57, 132, 301, 701...</td>
+          <td>23, 10, 4, 1</td>
+          <td class="best">desconhecido</td>
+          <td>O(log n)</td>
+          <td>Ciura, 2001</td>
+        </tr>
+      </table>
+      <p>A sequência de Ciura foi determinada empiricamente e tem o melhor desempenho prático medido, mas sua
+        complexidade teórica no pior caso ainda é desconhecida.</p>
+
+      <h3>5. Por que a Sequência de Shell Original é O(n²)?</h3>
+      <p>A sequência Shell (n/2, n/4, ...) divide sempre por 2. O problema é que elementos em posições pares e ímpares
+        nunca interagem até o último passe (gap=1). Considere o pior caso construído deliberadamente:</p>
+      <div class="callout callout-warning">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-text"><strong>Pior caso para Shell original:</strong> Coloque todos os elementos grandes em
+          posições pares e todos os pequenos em posições ímpares. Gaps 8, 4, 2 nunca mesclam pares e ímpares. O gap=1
+          final ainda encontra n/2 elementos fora de lugar, cada um podendo exigir n/2 deslocamentos → O(n²/4) = O(n²).
+        </div>
+      </div>
+
+      <h3>6. Prova de Complexidade O(n log²n) para a Sequência de Pratt</h3>
+      <p>A sequência de Pratt usa todos os números da forma 2ᵖ·3^q. Ela tem O(log²n) gaps distintos. A prova usa a
+        teoria dos reticulados:</p>
+      <div class="derivation">
+        <span class="d-step">Número de gaps na sequência de Pratt:</span>
+        <span class="d-result">O(log n · log n) = O(log²n)</span>
+        <span class="d-step">Custo por gap h: Insertion Sort h-ordenado de um array j-ordenado (j &gt; h) custa O(n·(h/j
+          + 1))</span>
+        <span class="d-result">Soma telescópica sobre todos os pares (h, j): O(n log²n)</span>
+        <span class="d-step">Pratt (1971) provou que esta soma converge para:</span>
+        <span class="d-result">T(n) = O(n log²n) ✓</span>
+      </div>
+      <p>O custo extra em número de passes (O(log²n) vs O(log n)) é compensado pela redução drástica de trabalho em cada
+        passe.</p>
+
+      <h3>7. Traço Manual Detalhado</h3>
+      <p>Trace completo do array <code>[23, 29, 15, 19, 31, 7, 9, 5]</code> com sequência de Knuth (gaps: 4, 1):</p>
+      <table class="trace-table">
+        <tr>
+          <th>Gap</th>
+          <th>i</th>
+          <th>Elemento</th>
+          <th>Comparação</th>
+          <th>Array resultante</th>
+        </tr>
+        <tr>
+          <td rowspan="5">4</td>
+          <td>4</td>
+          <td>31</td>
+          <td>A[0]=23 ≤ 31 → sem movimento</td>
+          <td>[23, 29, 15, 19, <strong>31</strong>, 7, 9, 5]</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>7</td>
+          <td>A[1]=29 &gt; 7 → move 29</td>
+          <td>[23, <strong>7</strong>, 15, 19, 31, <strong>29</strong>, 9, 5]</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>9</td>
+          <td>A[2]=15 &gt; 9 → move 15</td>
+          <td>[23, 7, <strong>9</strong>, 19, 31, 29, <strong>15</strong>, 5]</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>5</td>
+          <td>A[3]=19 &gt; 5 → move; A[-1] não existe</td>
+          <td>[23, 7, 9, <strong>5</strong>, 31, 29, 15, <strong>19</strong>]</td>
+        </tr>
+        <tr>
+          <td colspan="2">Após gap=4:</td>
+          <td colspan="2">[23, 7, 9, 5, 31, 29, 15, 19] — cada subsequência separada 4 posições está ordenada</td>
+        </tr>
+        <tr>
+          <td rowspan="7">1</td>
+          <td>1</td>
+          <td>7</td>
+          <td>A[0]=23 &gt; 7 → move 23</td>
+          <td>[<strong>7</strong>, <strong>23</strong>, 9, 5, 31, 29, 15, 19]</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>9</td>
+          <td>A[1]=23 &gt; 9 → move; A[0]=7 ≤ 9 → para</td>
+          <td>[7, <strong>9</strong>, <strong>23</strong>, 5, 31, 29, 15, 19]</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>5</td>
+          <td>move até posição 0</td>
+          <td>[<strong>5</strong>, 7, 9, <strong>23</strong>, 31, 29, 15, 19]</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>31</td>
+          <td>A[3]=23 ≤ 31 → sem movimento</td>
+          <td>[5, 7, 9, 23, <strong>31</strong>, 29, 15, 19]</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>29</td>
+          <td>A[4]=31 &gt; 29 → move; A[3]=23 ≤ 29 → para</td>
+          <td>[5, 7, 9, 23, <strong>29</strong>, <strong>31</strong>, 15, 19]</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>15</td>
+          <td>move até posição 2</td>
+          <td>[5, 7, 9, <strong>15</strong>, 23, 29, <strong>31</strong>, 19]</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>19</td>
+          <td>A[6]=31&gt;19, A[5]=29&gt;19, A[4]=23&gt;19, A[3]=15≤19</td>
+          <td>[5, 7, 9, 15, <strong>19</strong>, 23, 29, 31] ✓</td>
+        </tr>
+      </table>
+      <p>Após o passe com gap=4, o array [5, 7, 9, 15, ...] já tem muitos elementos próximos de suas posições finais. O
+        gap=1 final executa rapidamente com apenas 11 deslocamentos, muito menos que os 17+ que Insertion Sort
+        precisaria no array original.</p>
+
+      <h3>8. Comparação de Eficiência com Insertion Sort</h3>
+      <p>Para o array acima, quantas operações cada algoritmo precisaria?</p>
+      <div class="two-panel">
+        <div>
+          <strong>Insertion Sort puro (gap=1 apenas):</strong>
+          <ul>
+            <li>Array: [23, 29, 15, 19, 31, 7, 9, 5]</li>
+            <li>Inversões: 23&gt;15, 23&gt;19, 23&gt;7, 23&gt;9, 23&gt;5 (5)</li>
+            <li>29&gt;15, 29&gt;19, 29&gt;7, 29&gt;9, 29&gt;5 (5)</li>
+            <li>15&gt;7, 15&gt;9, 15&gt;5 (3), 19&gt;7, 19&gt;9, 19&gt;5 (3)</li>
+            <li>31&gt;7, 31&gt;9, 31&gt;5 (3), 7&gt;5, 9&gt;5 (2)</li>
+            <li><strong>Total: ~21 deslocamentos</strong></li>
+          </ul>
+        </div>
+        <div>
+          <strong>Shell Sort com Knuth (gaps: 4, 1):</strong>
+          <ul>
+            <li>Passe gap=4: 4 deslocamentos</li>
+            <li>Passe gap=1: 11 deslocamentos</li>
+            <li><strong>Total: ~15 deslocamentos</strong></li>
+            <li>Para arrays maiores a diferença cresce dramaticamente</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>9. Prova Formal da Correção</h3>
+      <p>Precisamos provar que ao final (após gap=1), o array está ordenado.</p>
+      <div class="derivation">
+        <span class="d-step">Lema: Se A é h-ordenado e depois é g-ordenado (g &lt; h), A continua h-ordenado.</span>
+        <span class="d-result">Prova: O insertion sort com gap g só move elementos em múltiplos de g. Dois elementos em
+          posições i e i+h só são trocados se A[i] &gt; A[i+h], mas isso contradiz a h-ordenação. Logo nenhuma troca
+          necessária para a h-ordenação ocorre. ∎</span>
+        <span class="d-step">Corolário: Após processar todos os gaps h_1 &gt; h_2 &gt; ... &gt; h_k = 1:</span>
+        <span class="d-result">O array é 1-ordenado = completamente ordenado. ✓</span>
+      </div>
+
+      <h3>10. Shell Sort e a Teoria das Redes de Ordenação</h3>
+      <p>O Shell Sort pode ser visto como uma <strong>rede de comparadores</strong> estática: cada comparação é
+        determinada antecipadamente pela sequência de gaps, independentemente dos dados. Isso contrasta com algoritmos
+        adaptativos como Quick Sort. Esta propriedade torna o Shell Sort:</p>
+      <ul>
+        <li><strong>Paralelizável</strong>: comparações no mesmo passe e mesma posição mod h são independentes</li>
+        <li><strong>Previsível</strong>: o número de comparações é fixo (não depende dos dados)</li>
+        <li><strong>Cache-friendly</strong> (para gaps pequenos): acessa memória sequencialmente</li>
+      </ul>
+      <div class="callout callout-success">
+        <div class="callout-icon">🔬</div>
+        <div class="callout-text"><strong>Resultado de Pratt (1972):</strong> Qualquer rede de ordenação que ordene n
+          elementos tem pelo menos Ω(n log²n) comparadores. A sequência de Pratt atinge exatamente esse limite,
+          tornando-a ótima entre todas as redes de ordenação oblivious.</div>
+      </div>
+
+      <h3>11. Estabilidade e Propriedades</h3>
+      <div class="three-panel">
+        <div class="stat-highlight">
+          <div class="stat-value" style="color:var(--danger)">NÃO</div>
+          <div class="stat-label">Estável</div>
+          <p>Elementos com mesma chave podem trocar de posição durante passes com gaps &gt; 1</p>
+        </div>
+        <div class="stat-highlight">
+          <div class="stat-value" style="color:var(--success)">SIM</div>
+          <div class="stat-label">In-place</div>
+          <p>O(1) memória auxiliar. Apenas uma variável temporária para a chave atual</p>
+        </div>
+        <div class="stat-highlight">
+          <div class="stat-value" style="color:var(--warning)">SIM</div>
+          <div class="stat-label">Adaptativo</div>
+          <p>Mais rápido em arrays quase ordenados. Para arrays já ordenados, faz apenas n−1 comparações por passe</p>
+        </div>
+      </div>
+
+      <h3>12. Custo de Comparações e Movimentos</h3>
+      <p>Para a sequência de Knuth com array aleatório de tamanho n:</p>
+      <div class="formula-box">
+        Comparações: ≈ 2n^{1.25} (empiricamente medido)<br>
+        Movimentos: ≈ n^{1.25} (cada comparação resulta em ~0.5 movimento)<br>
+        Número de passes: ≈ log₃(n/2) passes (gap ≈ n/3 a cada passo)
+      </div>
+      <p>Para n=1000: Insertion Sort faz ~250.000 operações; Shell Sort (Knuth) faz ~18.000 — redução de 93%.</p>
+      <p>Para n=1.000.000: Insertion Sort: ~250 bilhões de operações; Shell Sort: ~2 milhões — redução de 99.999%.</p>
+
+      <h3>13. Quando Usar Shell Sort</h3>
+      <div class="two-panel">
+        <div>
+          <strong>Use Shell Sort quando:</strong>
+          <ul>
+            <li>Memória auxiliar é severamente limitada (sistemas embarcados)</li>
+            <li>A implementação deve ser simples (menos bugs que Quick Sort)</li>
+            <li>n é moderado (100 a 100.000 elementos)</li>
+            <li>Dados têm alguma ordem parcial existente</li>
+            <li>Estabilidade não é necessária</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Prefira outros quando:</strong>
+          <ul>
+            <li>Performance máxima garantida → Merge Sort O(n log n)</li>
+            <li>Estabilidade necessária → Merge Sort ou Tim Sort</li>
+            <li>n &gt; 10⁶ com dados aleatórios → Quick Sort ou Radix Sort</li>
+            <li>Estruturas ligadas → Merge Sort (Shell Sort requer acesso aleatório)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>14. Implementações Reais e Legado</h3>
+      <p>O Shell Sort é usado na prática em contextos específicos:</p>
+      <ul>
+        <li><strong>uClibc</strong> (biblioteca C para sistemas embarcados): usa Shell Sort com sequência de Ciura para
+          <code>qsort()</code> em sistemas com pouca memória</li>
+        <li><strong>Linux kernel</strong>: usado em partes do kernel para ordenar listas pequenas onde malloc está
+          indisponível</li>
+        <li><strong>bzip2</strong>: fase de ordenação de sufixos usa variante de Shell Sort</li>
+        <li><strong>Python</strong>: Tim Peters estudou Shell Sort antes de criar o Timsort (que usa sequência de gaps
+          similares internamente)</li>
+      </ul>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">shellSort</span>(arr):
+    n ← comprimento(arr)
+
+    <span class="cm">// Sequência de Knuth: h = 1, 4, 13, 40, 121...</span>
+    h ← 1
+    <span class="kw">enquanto</span> h < n/3:
+        h ← h * 3 + 1
+
+    <span class="kw">enquanto</span> h ≥ 1:
+        <span class="cm">// Insertion Sort com gap h</span>
+        <span class="kw">para</span> i <span class="kw">de</span> h <span class="kw">até</span> n-1:
+            chave ← arr[i]
+            j ← i - h
+            <span class="kw">enquanto</span> j ≥ 0 <span class="kw">e</span> arr[j] > chave:
+                arr[j + h] ← arr[j]
+                j ← j - h
+            arr[j + h] ← chave
+
+        h ← (h - 1) / 3   <span class="cm">// reduz gap</span>
+
+    <span class="kw">retorne</span> arr</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">shell_sort</span>(arr):
+    n = len(arr)
+
+    <span class="cm"># Gerar sequência de Knuth: 1, 4, 13, 40, 121...</span>
+    h = <span class="nm">1</span>
+    <span class="kw">while</span> h < n // <span class="nm">3</span>:
+        h = h * <span class="nm">3</span> + <span class="nm">1</span>
+
+    <span class="kw">while</span> h >= <span class="nm">1</span>:
+        <span class="cm"># Insertion sort com gap h</span>
+        <span class="kw">for</span> i <span class="kw">in</span> range(h, n):
+            chave = arr[i]
+            j = i - h
+            <span class="kw">while</span> j >= <span class="nm">0</span> <span class="kw">and</span> arr[j] > chave:
+                arr[j + h] = arr[j]
+                j -= h
+            arr[j + h] = chave
+        h = (h - <span class="nm">1</span>) // <span class="nm">3</span>
+
+    <span class="kw">return</span> arr
+
+arr = [<span class="nm">23</span>, <span class="nm">29</span>, <span class="nm">15</span>, <span class="nm">19</span>, <span class="nm">31</span>, <span class="nm">7</span>, <span class="nm">9</span>, <span class="nm">5</span>, <span class="nm">2</span>]
+print(shell_sort(arr))  <span class="cm"># [2, 5, 7, 9, 15, 19, 23, 29, 31]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">shellSort</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">int</span> h = <span class="nm">1</span>;
+    <span class="kw">while</span> (h < n / <span class="nm">3</span>) h = h * <span class="nm">3</span> + <span class="nm">1</span>;  <span class="cm">// Knuth</span>
+
+    <span class="kw">while</span> (h >= <span class="nm">1</span>) {
+        <span class="kw">for</span> (<span class="kw">int</span> i = h; i < n; i++) {
+            <span class="kw">int</span> chave = arr[i];
+            <span class="kw">int</span> j = i - h;
+            <span class="kw">while</span> (j >= <span class="nm">0</span> && arr[j] > chave) {
+                arr[j + h] = arr[j];
+                j -= h;
+            }
+            arr[j + h] = chave;
+        }
+        h = (h - <span class="nm">1</span>) / <span class="nm">3</span>;
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Shell Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function getGaps(n, seq) {
+      const gaps = [];
+      if (seq === 'knuth') {
+        let h = 1;
+        while (h < Math.floor(n / 3)) h = h * 3 + 1;
+        while (h >= 1) { gaps.push(h); h = Math.floor((h - 1) / 3); }
+      } else if (seq === 'hibbard') {
+        let k = 1, h = 1;
+        while (h < n) { gaps.push(h); k++; h = Math.pow(2, k) - 1; }
+        gaps.reverse();
+      } else {
+        let h = Math.floor(n / 2);
+        while (h >= 1) { gaps.push(h); h = Math.floor(h / 2); }
+      }
+      return gaps;
+    }
+
+    function generateSteps(arr, seqType) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      const gaps = getGaps(n, seqType);
+      let comps = 0, shifts = 0;
+      s.push({ arr: [...a], hl: {}, desc: `Iniciando Shell Sort. Gaps: [${gaps.join(', ')}]`, detail: `${n} elementos. Sequência: ${seqType}.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Deslocamentos', val: 0 }, { label: 'Gap atual', val: gaps[0] }] });
+
+      for (const gap of gaps) {
+        s.push({ arr: [...a], hl: {}, desc: `--- Passagem com gap = ${gap} ---`, detail: `Fazendo insertion sort comparando elementos a ${gap} posições de distância.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }, { label: 'Gap', val: gap }] });
+        for (let i = gap; i < n; i++) {
+          const chave = a[i];
+          s.push({ arr: [...a], hl: { comparing: [i] }, desc: `gap=${gap}: pegando chave = a[${i}] = ${chave}`, detail: `Comparar com elementos a distância ${gap}.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Gap', val: gap }] });
+          let j = i - gap;
+          while (j >= 0 && a[j] > chave) {
+            comps++;
+            s.push({ arr: [...a], hl: { comparing: [j + gap], swapping: [j] }, desc: `gap=${gap}: a[${j}]=${a[j]} > ${chave} → deslocar a[${j}] → a[${j + gap}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts + 1 }, { label: 'Gap', val: gap }] });
+            a[j + gap] = a[j];
+            shifts++;
+            j -= gap;
+          }
+          a[j + gap] = chave;
+          if (i !== j + gap) {
+            s.push({ arr: [...a], hl: { current: [j + gap] }, desc: `gap=${gap}: ${chave} inserido na posição [${j + gap}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }, { label: 'Gap', val: gap }] });
+          }
+        }
+        s.push({ arr: [...a], hl: {}, desc: `Passagem com gap=${gap} concluída. Array parcialmente ordenado.`, detail: `[${a.join(', ')}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }, { label: 'Gap', val: gap }] });
+      }
+      s.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, desc: '✅ Array completamente ordenado!', detail: `Total: ${comps} comparações, ${shifts} deslocamentos.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      const seq = document.getElementById('gap-seq').value;
+      if (!arr.length) return;
+      const steps = generateSteps(arr, seq);
+      vis.drawFn = (ctx, step) => drawArrayBars(ctx, step.arr, step.hl);
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(12, 1, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

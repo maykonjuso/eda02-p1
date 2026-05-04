@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quick Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Quick Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>⚡ <span>Quick Sort</span></h1>
+      <p class="algo-subtitle">
+        O algoritmo de ordenação mais usado na prática. Escolhe um <strong>pivô</strong>,
+        particiona o array (menores à esquerda, maiores à direita) e ordena recursivamente.
+        Na prática bate Merge Sort por ter melhor localidade de cache.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--success)">O(n log n)</div>
+        <div class="info-box-sub">Pivô divide bem o array</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n²)</div>
+        <div class="info-box-sub">Pivô sempre min ou max</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--success)">O(log n)</div>
+        <div class="info-box-sub">Pilha de recursão</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔀</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--danger)">Não</div>
+        <div class="info-box-sub">Partição pode reordenar iguais</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="10, 80, 30, 90, 40, 50, 70" style="width:240px"></label>
+        <label>Estratégia de pivô:
+          <select id="pivot-strategy"
+            style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-size:0.85rem">
+            <option value="last" selected>Último elemento</option>
+            <option value="first">Primeiro elemento</option>
+            <option value="mid">Elemento do meio</option>
+            <option value="median3">Mediana de 3</option>
+          </select>
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="1000"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--purple)"></div>Pivô
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando com pivô
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Trocando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-low)"></div>Região esquerda (≤ pivô)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-high)"></div>Região direita (&gt; pivô)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Posição final ✓
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Observe como o pivô particiona o array a cada
+          chamada recursiva.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Algoritmo de Lomuto (Partição)</div>
+        <ol class="steps-list">
+          <li>Escolhe pivô = <code>arr[right]</code> (último elemento).</li>
+          <li>Define <code>i = left - 1</code> (índice do "menor ou igual").</li>
+          <li>Para cada <code>j</code> de <code>left</code> até <code>right-1</code>:<br>
+            Se <code>arr[j] ≤ pivô</code>: incrementa <code>i</code>, troca <code>arr[i] ↔ arr[j]</code>.</li>
+          <li>Coloca pivô na posição correta: troca <code>arr[i+1] ↔ arr[right]</code>.</li>
+          <li>Pivô agora está em sua posição final: <code>i+1</code>.</li>
+          <li>Ordena recursivamente <code>[left..i]</code> e <code>[i+2..right]</code>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Estratégias de Pivô</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Estratégia</th>
+            <th>Pior Caso</th>
+            <th>Observação</th>
+          </tr>
+          <tr>
+            <td>Primeiro</td>
+            <td class="worst">O(n²)</td>
+            <td>Mal em ordenado</td>
+          </tr>
+          <tr>
+            <td>Último</td>
+            <td class="worst">O(n²)</td>
+            <td>Mal em ordenado</td>
+          </tr>
+          <tr>
+            <td>Aleatório</td>
+            <td class="avg">O(n log n)*</td>
+            <td>Bom na prática</td>
+          </tr>
+          <tr>
+            <td>Mediana de 3</td>
+            <td class="avg">O(n log n)*</td>
+            <td>Melhor prático</td>
+          </tr>
+        </table>
+        <div class="callout callout-info" style="margin-top:12px">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Mediana de 3</strong>: Olha o primeiro, meio e último elemento, usa o do
+            meio como pivô. Evita o pior caso em arrays ordenados e quase-ordenados.</div>
+        </div>
+      </div>
+    </div>
+
+  <div class="teoria">
+    <h2>Teoria Aprofundada — Quick Sort</h2>
+
+    <h3>1. História e Importância</h3>
+    <p>Quick Sort foi inventado por Tony Hoare em 1959, enquanto trabalhava como estudante de intercâmbio na Universidade de Moscou. Hoare ganhou o Prêmio Turing em 1980, sendo o Quick Sort sua contribuição mais conhecida. Por décadas foi o algoritmo padrão em bibliotecas C stdlib, C++ STL, Java (versões antigas). Sua velocidade na prática supera algoritmos com mesma complexidade assintótica graças à localidade de cache.</p>
+
+    <h3>2. Análise do Pior Caso: O(n²)</h3>
+    <p>O pior caso ocorre quando o pivô divide o array em partes extremamente desiguais (1 vs n−1) a cada passo:</p>
+    <div class="derivation">
+      <span class="d-step">Recorrência do pior caso: T(n) = T(n−1) + T(0) + Θ(n)</span>
+      <span class="d-result">T(n) = T(n−1) + Θ(n) → T(n) = Θ(n²)</span>
+      <span class="d-step">Ocorre quando: pivô é sempre o mínimo ou máximo do subarray atual</span>
+      <span class="d-result">Com pivô = último elemento: array já ordenado (crescente ou decrescente) → O(n²)</span>
+      <span class="d-step">Profundidade da recursão: n−1 níveis</span>
+      <span class="d-result">Espaço de pilha: O(n) no pior caso (possível stack overflow para n grande!)</span>
+    </div>
+
+    <h3>3. Análise do Caso Médio: O(n log n)</h3>
+    <p>Assumindo que todas as n! permutações do input são igualmente prováveis (ou que o pivô é escolhido aleatoriamente):</p>
+    <div class="derivation">
+      <span class="d-step">Probabilidade de pivô cair na posição k: 1/n para cada k ∈ {1,...,n}</span>
+      <span class="d-result">E[T(n)] = (1/n)·Σ_{k=1}^{n} [E[T(k−1)] + E[T(n−k)] + Θ(n)]</span>
+      <span class="d-step">Simplificando (simetria): E[T(n)] = (2/n)·Σ_{k=0}^{n-1} E[T(k)] + Θ(n)</span>
+      <span class="d-result">Resolução por método de substituição: E[T(n)] = O(n log n)</span>
+      <span class="d-step">Constante: E[T(n)] ≈ 1.386·n·log₂n comparações</span>
+      <span class="d-result">vs Merge Sort: ≈ n·log₂n − n comparações (Merge Sort faz menos comparações!)</span>
+    </div>
+    <div class="callout callout-info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-text"><strong>Paradoxo:</strong> Merge Sort faz menos comparações que Quick Sort em média, mas Quick Sort é mais rápido na prática. Quick Sort tem muito melhor localidade de cache (trabalha in-place, sem copiar para arrays auxiliares) e o overhead de memória do Merge Sort domina para dados que cabem em cache L2/L3.</div>
+    </div>
+
+    <h3>4. Partição de Lomuto vs Partição de Hoare</h3>
+    <table class="trace-table">
+      <tr><th>Aspecto</th><th>Lomuto</th><th>Hoare</th></tr>
+      <tr><td>Complexidade</td><td>O(n) por partição</td><td>O(n) por partição</td></tr>
+      <tr><td>Trocas por partição</td><td>≤ n/2 (em média)</td><td>≤ n/3 (em média, ~3× menos)</td></tr>
+      <tr><td>Posição do pivô após</td><td>Exata (retorna índice)</td><td>Pode estar em qualquer posição nos grupos</td></tr>
+      <tr><td>Elementos iguais ao pivô</td><td>Podem ir para a direita</td><td>Distribuídos entre os grupos</td></tr>
+      <tr><td>Implementação</td><td>Mais simples</td><td>Mais eficiente, mais complexa</td></tr>
+      <tr><td>Arrays com muitos iguais</td><td>O(n²) sem modificação</td><td>Melhor (distribui naturalmente)</td></tr>
+    </table>
+
+    <h3>5. Traço Manual da Partição de Lomuto</h3>
+    <p>Array: <code>[10, 80, 30, 90, 40, 50, 70]</code>, pivô = 70 (último)</p>
+    <table class="trace-table">
+      <tr><th>j</th><th>arr[j]</th><th>arr[j] ≤ 70?</th><th>i</th><th>Array</th></tr>
+      <tr><td>início</td><td>—</td><td>—</td><td>-1</td><td>[10, 80, 30, 90, 40, 50, <strong>70</strong>]</td></tr>
+      <tr><td>0</td><td>10</td><td>Sim → i=0, troca arr[0]↔arr[0]</td><td>0</td><td>[<strong>10</strong>, 80, 30, 90, 40, 50, 70]</td></tr>
+      <tr><td>1</td><td>80</td><td>Não</td><td>0</td><td>[10, 80, 30, 90, 40, 50, 70]</td></tr>
+      <tr><td>2</td><td>30</td><td>Sim → i=1, troca arr[1]↔arr[2]</td><td>1</td><td>[10, <strong>30</strong>, <strong>80</strong>, 90, 40, 50, 70]</td></tr>
+      <tr><td>3</td><td>90</td><td>Não</td><td>1</td><td>[10, 30, 80, 90, 40, 50, 70]</td></tr>
+      <tr><td>4</td><td>40</td><td>Sim → i=2, troca arr[2]↔arr[4]</td><td>2</td><td>[10, 30, <strong>40</strong>, 90, <strong>80</strong>, 50, 70]</td></tr>
+      <tr><td>5</td><td>50</td><td>Sim → i=3, troca arr[3]↔arr[5]</td><td>3</td><td>[10, 30, 40, <strong>50</strong>, 80, <strong>90</strong>, 70]</td></tr>
+      <tr><td>final</td><td>—</td><td>Pivô → troca arr[4]↔arr[6]</td><td>—</td><td>[10, 30, 40, 50, <strong>70</strong>, 90, 80]</td></tr>
+    </table>
+    <p>Pivô 70 está na posição 4. Próximo: quicksort([10,30,40,50]) e quicksort([90,80]).</p>
+
+    <h3>6. Quick Sort com 3 Partições (Dutch National Flag)</h3>
+    <p>Quando há muitos elementos iguais, a partição padrão degrada para O(n²). A solução é o algoritmo "Dutch National Flag" de Edsger Dijkstra (1976), que divide em 3 regiões:</p>
+    <div class="formula-box">
+      Divide o array em 3 regiões: [&lt; pivot | == pivot | &gt; pivot]<br>
+      Usa 3 ponteiros: lo, mid, hi<br>
+      Invariante: arr[0..lo-1] &lt; pivot, arr[lo..mid-1] == pivot, arr[hi+1..n-1] &gt; pivot<br>
+      Resultado: todos os iguais ao pivô ficam em suas posições finais → não recur sobre eles
+    </div>
+    <div class="callout callout-success">
+      <div class="callout-icon">🇳🇱</div>
+      <div class="callout-text"><strong>IntroSort (C++ STL):</strong> Usa Quick Sort com 3-way partition + Heap Sort como fallback quando a profundidade excede 2·log₂n + Insertion Sort para subarrays pequenos (&lt; 16 elementos). Garante O(n log n) no pior caso com performance de Quick Sort na prática.</div>
+    </div>
+
+    <h3>7. Pivô Aleatório: Análise Probabilística</h3>
+    <p>Randomized QuickSort escolhe o pivô uniformemente aleatório. Isso garante que nenhum input adversário pode causar O(n²) consistentemente:</p>
+    <div class="derivation">
+      <span class="d-step">Número esperado de comparações = 2n·H(n) onde H(n) é o n-ésimo número harmônico</span>
+      <span class="d-result">2n·H(n) = 2n·(ln n + γ) ≈ 2n·ln n ≈ 1.386·n·log₂n</span>
+      <span class="d-step">Pela desigualdade de Chebyshev: Pr[#comps &gt; c·n·log n] ≤ 1/n^(c-2)</span>
+      <span class="d-result">Para c=4: Pr[desempenho ruim] ≤ 1/n² — improvável na prática ✓</span>
+    </div>
+
+    <h3>8. Análise do Pivô Mediana-de-3</h3>
+    <p>Escolher a mediana de 3 elementos (primeiro, meio, último) melhora o pivô médio:</p>
+    <div class="formula-box">
+      Pivô aleatório: E[partição] = n/2 no médio<br>
+      Mediana-de-3: E[partição] ≈ n/3 a 2n/3 (pivô "quase central" muito mais frequente)<br>
+      Constante: ~1.188·n·log₂n comparações vs ~1.386·n·log₂n para pivô aleatório<br>
+      Redução de ~14% no número de comparações!
+    </div>
+
+    <h3>9. Invariante de Correctude da Partição</h3>
+    <div class="invariant-box">
+      <strong>Invariante de Lomuto:</strong> Após processar arr[left..j], os elementos arr[left..i] são todos ≤ pivô, e arr[i+1..j] são todos &gt; pivô.<br><br>
+      <strong>Inicialização:</strong> j=left−1, i=left−1: ambos os conjuntos vazios. ✓<br>
+      <strong>Manutenção:</strong> Se arr[j] ≤ pivot: incrementa i, troca arr[i]↔arr[j] → mantém invariante. ✓<br>
+      <strong>Término:</strong> j=right−1: todos processados. Troca pivot para arr[i+1] → pivot em posição final. ✓
+    </div>
+
+    <h3>10. Otimizações para Código de Produção</h3>
+    <table class="trace-table">
+      <tr><th>Técnica</th><th>Benefício</th><th>Custo</th></tr>
+      <tr><td>Insertion Sort para n &lt; 10</td><td>Elimina overhead de recursão pequena</td><td>Código extra</td></tr>
+      <tr><td>3-way partitioning</td><td>O(n) para arrays com muitos iguais</td><td>Constante um pouco maior</td></tr>
+      <tr><td>Tail call elimination</td><td>O(log n) espaço de pilha garantido</td><td>Código ligeiramente mais complexo</td></tr>
+      <tr><td>Recursão no menor lado primeiro</td><td>Mesma garantia de O(log n) pilha</td><td>Minimal</td></tr>
+      <tr><td>Pivô Ninther (mediana de 3 medianas)</td><td>Melhor pivô para grandes n</td><td>9 comparações extras</td></tr>
+      <tr><td>Heap Sort fallback (Introsort)</td><td>O(n log n) pior caso garantido</td><td>Verificação de profundidade</td></tr>
+    </table>
+
+    <h3>11. Quick Sort para Seleção: QuickSelect</h3>
+    <p>A partição do Quick Sort pode encontrar o k-ésimo menor elemento em O(n) esperado (sem ordenar o array inteiro):</p>
+    <ol>
+      <li>Particiona o array com pivô aleatório → pivô na posição p</li>
+      <li>Se p == k: retorna arr[p]</li>
+      <li>Se p &gt; k: recurre apenas na metade esquerda</li>
+      <li>Se p &lt; k: recurre apenas na metade direita</li>
+    </ol>
+    <div class="formula-box">
+      E[T(n)] = O(n): T(n) = T(n/2) + O(n) → T(n) = O(n)<br>
+      Pior caso: O(n²) (mesmos problemas do Quick Sort)<br>
+      Com mediana das medianas (Blum et al., 1973): O(n) determinístico
+    </div>
+
+    <h3>12. Comparação Final: Quick Sort vs Alternativas</h3>
+    <div class="three-panel">
+      <div class="stat-highlight">
+        <div class="stat-value" style="color:var(--success)">Quick Sort</div>
+        <div class="stat-label">Melhor caso prático</div>
+        <p>Melhor cache locality, in-place, ótimo para dados aleatórios. Usado em C++ std::sort (como IntroSort)</p>
+      </div>
+      <div class="stat-highlight">
+        <div class="stat-value" style="color:var(--info)">Merge Sort</div>
+        <div class="stat-label">Melhor estabilidade</div>
+        <p>Estável, O(n log n) garantido. Usado em Python sort(), Java Arrays.sort() para objetos, ordenação externa</p>
+      </div>
+      <div class="stat-highlight">
+        <div class="stat-value" style="color:var(--warning)">Heap Sort</div>
+        <div class="stat-label">Melhor pior caso in-place</div>
+        <p>O(n log n) garantido, O(1) espaço. Usado como fallback no IntroSort quando recursão fica profunda</p>
+      </div>
+    </div>
+  </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">quickSort</span>(arr, esq, dir):
+    <span class="kw">se</span> esq < dir:
+        p ← particionar(arr, esq, dir)
+        quickSort(arr, esq, p - 1)   <span class="cm">// ordena esquerda</span>
+        quickSort(arr, p + 1, dir)   <span class="cm">// ordena direita</span>
+
+<span class="kw">função</span> <span class="fn">particionar</span>(arr, esq, dir):
+    pivô ← arr[dir]               <span class="cm">// último elemento como pivô</span>
+    i ← esq - 1                   <span class="cm">// separador esq/dir</span>
+
+    <span class="kw">para</span> j <span class="kw">de</span> esq <span class="kw">até</span> dir - 1:
+        <span class="kw">se</span> arr[j] ≤ pivô:
+            i ← i + 1
+            trocar(arr[i], arr[j]) <span class="cm">// move menor para esquerda</span>
+
+    trocar(arr[i+1], arr[dir])     <span class="cm">// posiciona pivô</span>
+    <span class="kw">retorne</span> i + 1                  <span class="cm">// posição final do pivô</span></pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">quick_sort</span>(arr, esq=<span class="nm">0</span>, dir=<span class="nm">None</span>):
+    <span class="kw">if</span> dir <span class="kw">is</span> <span class="nm">None</span>: dir = len(arr) - <span class="nm">1</span>
+    <span class="kw">if</span> esq < dir:
+        p = particionar(arr, esq, dir)
+        quick_sort(arr, esq, p - <span class="nm">1</span>)
+        quick_sort(arr, p + <span class="nm">1</span>, dir)
+
+<span class="kw">def</span> <span class="fn">particionar</span>(arr, esq, dir):
+    pivo = arr[dir]
+    i = esq - <span class="nm">1</span>
+    <span class="kw">for</span> j <span class="kw">in</span> range(esq, dir):
+        <span class="kw">if</span> arr[j] <= pivo:
+            i += <span class="nm">1</span>
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i+<span class="nm">1</span>], arr[dir] = arr[dir], arr[i+<span class="nm">1</span>]
+    <span class="kw">return</span> i + <span class="nm">1</span>
+
+arr = [<span class="nm">10</span>, <span class="nm">80</span>, <span class="nm">30</span>, <span class="nm">90</span>, <span class="nm">40</span>, <span class="nm">50</span>, <span class="nm">70</span>]
+quick_sort(arr)
+print(arr)  <span class="cm"># [10, 30, 40, 50, 70, 80, 90]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">quickSort</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> esq, <span class="kw">int</span> dir) {
+    <span class="kw">if</span> (esq < dir) {
+        <span class="kw">int</span> p = particionar(arr, esq, dir);
+        quickSort(arr, esq, p - <span class="nm">1</span>);
+        quickSort(arr, p + <span class="nm">1</span>, dir);
+    }
+}
+<span class="kw">static int</span> <span class="fn">particionar</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> esq, <span class="kw">int</span> dir) {
+    <span class="kw">int</span> pivo = arr[dir], i = esq - <span class="nm">1</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> j = esq; j < dir; j++) {
+        <span class="kw">if</span> (arr[j] <= pivo) {
+            i++;
+            <span class="kw">int</span> tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+    }
+    <span class="kw">int</span> tmp = arr[i+<span class="nm">1</span>]; arr[i+<span class="nm">1</span>] = arr[dir]; arr[dir] = tmp;
+    <span class="kw">return</span> i + <span class="nm">1</span>;
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Quick Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function choosePivot(arr, left, right, strategy) {
+      if (strategy === 'first') return left;
+      if (strategy === 'mid') return Math.floor((left + right) / 2);
+      if (strategy === 'median3') {
+        const m = Math.floor((left + right) / 2);
+        const vals = [[arr[left], left], [arr[m], m], [arr[right], right]].sort((a, b) => a[0] - b[0]);
+        return vals[1][1];
+      }
+      return right; // last
+    }
+
+    function generateSteps(arr, strategy) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      let comps = 0, swaps = 0;
+      const finalPos = new Set();
+
+      s.push({ arr: [...a], hl: {}, desc: 'Array inicial. Quick Sort divide e conquista via pivô.', detail: `${n} elementos. Estratégia de pivô: ${strategy}.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Trocas', val: 0 }] });
+
+      function partition(left, right) {
+        const pvIdx = choosePivot(a, left, right, strategy);
+        // Move pivot to end
+        if (pvIdx !== right) {
+          [a[pvIdx], a[right]] = [a[right], a[pvIdx]]; swaps++;
+          s.push({ arr: [...a], hl: { pivot: right, sorted: [...finalPos] }, desc: `Pivô: ${a[right]} movido para posição [${right}]`, detail: `Iremos comparar todos os elementos com o pivô ${a[right]}.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+        }
+        const pivot = a[right];
+        s.push({ arr: [...a], hl: { pivot: right, sorted: [...finalPos] }, desc: `Particionando [${left}..${right}]. Pivô = ${pivot}`, detail: `Todos os ≤${pivot} vão para esquerda, >${pivot} para direita.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+
+        let i = left - 1;
+        for (let j = left; j < right; j++) {
+          comps++;
+          s.push({ arr: [...a], hl: { pivot: right, comparing: [j], low: i >= left ? [...Array(i - left + 1).keys()].map(x => x + left) : [], sorted: [...finalPos] }, desc: `Comparar a[${j}]=${a[j]} ${a[j] <= pivot ? '≤' : '>'} pivô=${pivot} → ${a[j] <= pivot ? 'mover para esquerda' : 'deixar'}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+          if (a[j] <= pivot) {
+            i++;
+            if (i !== j) {
+              [a[i], a[j]] = [a[j], a[i]]; swaps++;
+              s.push({ arr: [...a], hl: { pivot: right, swapping: [i, j], sorted: [...finalPos] }, desc: `↕ Troca a[${i}]=${a[i]} ↔ a[${j}]=${a[j]}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+            }
+          }
+        }
+        [a[i + 1], a[right]] = [a[right], a[i + 1]]; swaps++;
+        finalPos.add(i + 1);
+        s.push({ arr: [...a], hl: { pivot: i + 1, sorted: [...finalPos] }, desc: `✓ Pivô ${a[i + 1]} na posição final [${i + 1}]!`, detail: `Esquerda: [${left}..${i}], Direita: [${i + 2}..${right}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+        return i + 1;
+      }
+
+      function qs(left, right) {
+        if (left >= right) {
+          if (left === right) finalPos.add(left);
+          return;
+        }
+        const p = partition(left, right);
+        qs(left, p - 1);
+        qs(p + 1, right);
+      }
+      qs(0, n - 1);
+      s.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, desc: '✅ Quick Sort concluído!', detail: `Total: ${comps} comparações, ${swaps} trocas.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Trocas', val: swaps }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      const strategy = document.getElementById('pivot-strategy').value;
+      if (!arr.length) return;
+      const steps = generateSteps(arr, strategy);
+      vis.drawFn = (ctx, step) => drawArrayBars(ctx, step.arr, step.hl);
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(10, 1, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

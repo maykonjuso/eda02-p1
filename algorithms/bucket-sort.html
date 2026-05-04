@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bucket Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .buckets-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      min-height: 100px
+    }
+
+    .bucket-col {
+      flex: 1;
+      min-width: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px
+    }
+
+    .bucket-header {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: monospace;
+      font-weight: bold;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: var(--bg-tertiary);
+      width: 100%;
+      text-align: center
+    }
+
+    .bucket-val {
+      font-size: 0.78rem;
+      font-family: monospace;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
+      width: 100%;
+      text-align: center
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Bucket Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🪣 <span>Bucket Sort</span></h1>
+      <p class="algo-subtitle">
+        Distribui os elementos em <strong>baldes (buckets)</strong> uniformes,
+        ordena cada balde independentemente (geralmente com Insertion Sort),
+        depois concatena. Ideal para <strong>floats uniformes em [0, 1)</strong> ou inteiros com distribuição uniforme.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--success)">O(n+k)</div>
+        <div class="info-box-sub">Distribuição uniforme</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n²)</div>
+        <div class="info-box-sub">Tudo no mesmo bucket</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n+k)</div>
+        <div class="info-box-sub">n elementos + k buckets</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim*</div>
+        <div class="info-box-sub">Com Insertion Sort</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização das 3 Fases</div>
+      <div class="viz-controls">
+        <label>Array (floats 0-1): <input type="text" id="arr-input"
+            value="0.78, 0.17, 0.39, 0.26, 0.72, 0.94, 0.21, 0.12, 0.45, 0.68" style="width:340px"></label>
+        <label>Nº buckets: <input type="number" id="num-buckets" value="5" min="2" max="10" style="width:60px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="800"></label>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Array de entrada:</div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Buckets:</div>
+      <div id="buckets-grid" class="buckets-grid"></div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">3 fases: <strong>Distribuir</strong> em baldes → <strong>Ordenar</strong> cada balde →
+          <strong>Concatenar</strong>.
+        </div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Algoritmo</div>
+        <ol class="steps-list">
+          <li>Cria <code>k</code> buckets (intervalos iguais).</li>
+          <li>Para cada elemento <code>x</code>: atribui ao bucket <code>⌊x * k⌋</code>.</li>
+          <li>Ordena cada bucket individualmente (Insertion Sort é eficiente para buckets pequenos).</li>
+          <li>Concatena os buckets em ordem.</li>
+        </ol>
+        <div class="callout callout-info" style="margin-top:12px">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Para inteiros em [min, max]</strong>: bucket = ⌊(x - min) / (max - min + 1)
+            * k⌋</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Desempenho por Distribuição</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Distribuição</th>
+            <th>Tempo</th>
+          </tr>
+          <tr>
+            <td>Uniforme</td>
+            <td class="best">O(n) amortizado</td>
+          </tr>
+          <tr>
+            <td>Normal</td>
+            <td class="avg">O(n log n)</td>
+          </tr>
+          <tr>
+            <td>Toda no mesmo bucket</td>
+            <td class="worst">O(n²)</td>
+          </tr>
+          <tr>
+            <td>k=n buckets (uniforme)</td>
+            <td class="best">O(n)</td>
+          </tr>
+        </table>
+        <div class="callout callout-warn" style="margin-top:12px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Análise esperada:</strong> Com n elementos e n buckets (distribuição
+            uniforme), cada bucket tem em média 1 elemento → O(1) para ordenar cada um → Total O(n).</div>
+        </div>
+      </div>
+    </div>
+
+  <div class="teoria">
+    <h2>Teoria Aprofundada — Bucket Sort</h2>
+
+    <h3>1. Intuição: Dividir o Espaço dos Valores</h3>
+    <p>Bucket Sort adota uma estratégia diferente de todos os outros algoritmos: ao invés de comparar elementos entre si, <strong>mapeia cada elemento para um "balde" (bucket) baseado no seu valor</strong>. A ideia central é que se os dados estão distribuídos uniformemente em um intervalo [a, b), podemos dividir esse intervalo em k subregiões iguais e garantir que cada bucket terá aproximadamente n/k elementos.</p>
+    <div class="callout callout-info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-text"><strong>Quando funciona bem:</strong> Bucket Sort é eficiente quando os dados seguem uma distribuição <em>quase uniforme</em>. Para dados de distribuições muito concentradas (muitos valores próximos), os buckets ficam desequilibrados e a performance cai para O(n²).</div>
+    </div>
+
+    <h3>2. Análise Formal do Caso Médio</h3>
+    <p>Seja n elementos uniformemente distribuídos em [0,1), distribuídos em n buckets.</p>
+    <div class="derivation">
+      <span class="d-step">Número esperado de elementos no bucket i: E[|bucket_i|] = n · (1/n) = 1</span>
+      <span class="d-result">Distribuição do tamanho de cada bucket: Binomial(n, 1/n)</span>
+      <span class="d-step">Custo de ordenar bucket i com |bucket_i| elementos: O(|bucket_i|²) (Insertion Sort)</span>
+      <span class="d-result">Custo total esperado: E[Σ c·|bucket_i|²] = c·n·E[|bucket_i|²]</span>
+      <span class="d-step">Para Binomial(n, 1/n): E[X²] = Var(X) + (E[X])² = (1−1/n) + 1 = 2 − 1/n &lt; 2</span>
+      <span class="d-result">E[custo total] = c·n·(2−1/n) = O(n) ✓</span>
+    </div>
+    <p>Esta análise assume distribuição uniforme. Em prática, funciona para qualquer distribuição que seja quase uniforme — o importante é que a <em>função de mapeamento para buckets</em> distribua os dados equilibradamente.</p>
+
+    <h3>3. Funções de Mapeamento para Buckets</h3>
+    <p>A escolha da função de mapeamento é crucial para a eficiência:</p>
+    <table class="trace-table">
+      <tr><th>Tipo de dados</th><th>Função de mapeamento</th><th>Condição de bom desempenho</th></tr>
+      <tr><td>Floats em [0,1)</td><td>bucket = ⌊x · k⌋</td><td>Distribuição uniforme em [0,1)</td></tr>
+      <tr><td>Inteiros em [min, max]</td><td>bucket = ⌊(x−min)/(max−min+1) · k⌋</td><td>Valores uniformes no intervalo</td></tr>
+      <tr><td>Strings por 1º char</td><td>bucket = ord(s[0]) − ord('a')</td><td>Primeiro caractere uniformemente distribuído</td></tr>
+      <tr><td>Datas por mês</td><td>bucket = data.month − 1</td><td>Eventos uniformes por mês</td></tr>
+      <tr><td>Distribuição conhecida F(x)</td><td>bucket = ⌊F(x) · k⌋</td><td>Qualquer distribuição (usa CDF empírica)</td></tr>
+    </table>
+
+    <h3>4. Bucket Sort com Distribuição Não-Uniforme</h3>
+    <p>Para dados com distribuição não-uniforme, podemos usar a <strong>CDF empírica</strong> (Cumulative Distribution Function) para criar buckets de tamanho igual esperado:</p>
+    <ol>
+      <li>Amostrar os dados para estimar a distribuição</li>
+      <li>Calcular percentis: p_i = percentil(100·i/k) para i = 0..k</li>
+      <li>Bucket i = elementos em [p_i, p_{i+1})</li>
+      <li>Resultado: cada bucket tem ~n/k elementos em esperança</li>
+    </ol>
+    <div class="callout callout-success">
+      <div class="callout-icon">🎯</div>
+      <div class="callout-text"><strong>Exemplo prático:</strong> Ordenar salários de funcionários (distribuição log-normal, muito desequilibrada). Buckets lineares falhariam — maioria no bucket mais baixo. Com CDF: cada bucket tem o mesmo número esperado de salários, independentemente da concentração.</div>
+    </div>
+
+    <h3>5. Traço Manual Detalhado</h3>
+    <p>Array: <code>[0.78, 0.17, 0.39, 0.26, 0.72, 0.94, 0.21, 0.12, 0.23, 0.68]</code>, k=5 buckets</p>
+    <table class="trace-table">
+      <tr><th>Fase 1: Distribuição</th><th>Elemento</th><th>bucket = ⌊x·5⌋</th><th>Bucket destino</th></tr>
+      <tr><td>—</td><td>0.78</td><td>⌊3.90⌋ = 3</td><td>bucket[3]: [0.78]</td></tr>
+      <tr><td>—</td><td>0.17</td><td>⌊0.85⌋ = 0</td><td>bucket[0]: [0.17]</td></tr>
+      <tr><td>—</td><td>0.39</td><td>⌊1.95⌋ = 1</td><td>bucket[1]: [0.39]</td></tr>
+      <tr><td>—</td><td>0.26</td><td>⌊1.30⌋ = 1</td><td>bucket[1]: [0.39, 0.26]</td></tr>
+      <tr><td>—</td><td>0.72</td><td>⌊3.60⌋ = 3</td><td>bucket[3]: [0.78, 0.72]</td></tr>
+      <tr><td>—</td><td>0.94</td><td>⌊4.70⌋ = 4</td><td>bucket[4]: [0.94]</td></tr>
+      <tr><td>—</td><td>0.21, 0.12, 0.23</td><td>0, 0, 1 resp.</td><td>bucket[0]: [0.17,0.21,0.12,0.23], bucket[1]: [0.39,0.26]</td></tr>
+      <tr><td>—</td><td>0.68</td><td>⌊3.40⌋ = 3</td><td>bucket[3]: [0.78,0.72,0.68]</td></tr>
+    </table>
+    <table class="trace-table" style="margin-top:8px">
+      <tr><th>Fase 2: Sort de cada bucket</th><th>Antes</th><th>Depois</th></tr>
+      <tr><td>bucket[0]</td><td>[0.17, 0.21, 0.12, 0.23]</td><td>[0.12, 0.17, 0.21, 0.23]</td></tr>
+      <tr><td>bucket[1]</td><td>[0.39, 0.26]</td><td>[0.26, 0.39]</td></tr>
+      <tr><td>bucket[2]</td><td>[] (vazio)</td><td>—</td></tr>
+      <tr><td>bucket[3]</td><td>[0.78, 0.72, 0.68]</td><td>[0.68, 0.72, 0.78]</td></tr>
+      <tr><td>bucket[4]</td><td>[0.94]</td><td>[0.94]</td></tr>
+    </table>
+    <p>Fase 3: Concatenar → <code>[0.12, 0.17, 0.21, 0.23, 0.26, 0.39, 0.68, 0.72, 0.78, 0.94]</code> ✓</p>
+
+    <h3>6. Número Ótimo de Buckets</h3>
+    <p>O número de buckets k afeta fortemente a performance:</p>
+    <div class="formula-box">
+      k muito pequeno (ex: k=1): tudo no mesmo bucket → O(n²) (degenerou em Insertion Sort)<br>
+      k muito grande (ex: k=n²): bucket array enorme, muitos buckets vazios → overhead de memória<br>
+      k = √n: balanceamento empírico — O(√n) buckets, cada um com O(√n) elementos → O(n) total<br>
+      k = n: caso ideal teórico para distribuição uniforme → E[|bucket|] = 1 → O(n) tempo
+    </div>
+    <p>Na prática, k = n é o mais comum para distribuição uniforme. Para dados reais, k = √n ou k = n/4 são bons pontos de partida.</p>
+
+    <h3>7. Estabilidade do Bucket Sort</h3>
+    <p>Bucket Sort pode ser estável ou instável, dependendo de dois fatores:</p>
+    <div class="two-panel">
+      <div>
+        <strong>Para ser estável, é necessário:</strong>
+        <ol>
+          <li>A inserção no bucket deve preservar a ordem original (inserir no final)</li>
+          <li>O algoritmo de sort dentro de cada bucket deve ser estável (Insertion Sort é estável)</li>
+        </ol>
+        <p>Com estas duas condições, o Bucket Sort preserva a ordem relativa de elementos com o mesmo valor.</p>
+      </div>
+      <div>
+        <strong>Instabilidade ocorre quando:</strong>
+        <ul>
+          <li>O sort interno usa Quick Sort ou Heap Sort (não estáveis)</li>
+          <li>A distribuição nos buckets inverte a ordem</li>
+          <li>Elementos com mesmo valor acabam em buckets diferentes sem preservação de ordem</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>8. Bucket Sort para Dados de Ponto Flutuante</h3>
+    <p>Bucket Sort é especialmente eficiente para floats em [0, 1) pois a função de mapeamento ⌊x·k⌋ é O(1) e preserva a ordem. Para floats em geral:</p>
+    <div class="formula-box">
+      Para floats em [a, b):<br>
+      bucket = ⌊(x − a) / (b − a) · k⌋<br>
+      Cuidado com valores exatamente em b: clamp ao bucket k−1<br>
+      Para floats negativos: offset = |min|, mesma fórmula
+    </div>
+    <div class="callout callout-warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-text"><strong>Edge case x = max:</strong> ⌊max · k⌋ = k, que está fora dos índices 0..k−1. Sempre clamp: <code>idx = min(idx, k-1)</code>. Este é um bug clássico em implementações de Bucket Sort.</div>
+    </div>
+
+    <h3>9. Análise do Pior Caso</h3>
+    <p>O pior caso do Bucket Sort ocorre quando todos os elementos caem no mesmo bucket:</p>
+    <div class="derivation">
+      <span class="d-step">Pior caso: todos n elementos no mesmo bucket</span>
+      <span class="d-result">Bucket único de tamanho n → Insertion Sort em n elementos → O(n²)</span>
+      <span class="d-step">Quando isso acontece: todos os valores são iguais, ou muito próximos</span>
+      <span class="d-result">Exemplo: [0.49, 0.50, 0.51] com k=1 bucket → O(n²)</span>
+      <span class="d-step">Para evitar: use sort interno melhor (Quick Sort) quando bucket > threshold</span>
+      <span class="d-result">Ou use k > 1 bucket sempre, verificando se a função de mapeamento distribui bem</span>
+    </div>
+
+    <h3>10. Relação entre Bucket Sort e Radix Sort</h3>
+    <p>Radix Sort pode ser visto como um caso especial de Bucket Sort com múltiplos passes:</p>
+    <ul>
+      <li><strong>Bucket Sort único passe:</strong> distribui elementos por dígito mais significativo, sort interno recursivo</li>
+      <li><strong>Radix MSD:</strong> Bucket Sort por primeiro dígito, recursão em cada bucket pelo próximo dígito</li>
+      <li><strong>Diferença:</strong> Radix Sort usa base fixa e sort exato (Counting Sort). Bucket Sort usa distribuição contínua e sort aproximado</li>
+    </ul>
+    <div class="callout callout-info">
+      <div class="callout-icon">🔗</div>
+      <div class="callout-text"><strong>Unificação teórica:</strong> Bucket Sort, Radix Sort, Counting Sort e Hash Sort são todos membros da família de algoritmos de <em>ordenação por endereçamento</em> (address calculation sorting). Todos exploram propriedades numéricas dos valores ao invés de comparações diretas, quebrando o limite Ω(n log n).</div>
+    </div>
+
+    <h3>11. Aplicações do Bucket Sort</h3>
+    <div class="two-panel">
+      <div>
+        <strong>Aplicações ideais:</strong>
+        <ul>
+          <li>Renderização de cenas 3D (ordenar pixels por profundidade Z)</li>
+          <li>Histogramas e análise de distribuições</li>
+          <li>Ordenação de dados geoespaciais (lat/long em células de grade)</li>
+          <li>Simulações de partículas (distribuição espacial)</li>
+          <li>Processamento de sinais (frequências em bandas)</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Variantes especializadas:</strong>
+        <ul>
+          <li><strong>Flash Sort:</strong> usa estimativa de distribuição para minimizar buckets</li>
+          <li><strong>Library Sort:</strong> distribui em regiões com espaço extra para inserções</li>
+          <li><strong>Proxmap Sort:</strong> mapeamento por função de proximidade</li>
+          <li><strong>Sample Sort:</strong> versão paralela usando amostras como separadores</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">bucketSort</span>(arr, k = comprimento(arr)):
+    n ← comprimento(arr)
+
+    <span class="cm">// Criar k buckets vazios</span>
+    baldes ← array de k listas vazias
+
+    <span class="cm">// Fase 1: Distribuir elementos</span>
+    <span class="kw">para cada</span> x <span class="kw">em</span> arr:
+        idx ← ⌊x * k⌋         <span class="cm">// para floats em [0,1)</span>
+        baldes[idx].adicionar(x)
+
+    <span class="cm">// Fase 2: Ordenar cada balde</span>
+    <span class="kw">para cada</span> balde <span class="kw">em</span> baldes:
+        insertionSort(balde)   <span class="cm">// eficiente para tamanhos pequenos</span>
+
+    <span class="cm">// Fase 3: Concatenar</span>
+    i ← 0
+    <span class="kw">para cada</span> balde <span class="kw">em</span> baldes:
+        <span class="kw">para cada</span> x <span class="kw">em</span> balde:
+            arr[i] ← x; i ← i + 1
+
+    <span class="kw">retorne</span> arr</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">bucket_sort</span>(arr, k=<span class="nm">None</span>):
+    n = len(arr)
+    <span class="kw">if</span> k <span class="kw">is</span> <span class="nm">None</span>: k = n
+
+    <span class="cm"># Criar baldes</span>
+    baldes = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(k)]
+
+    <span class="cm"># Distribuir (para floats em [0,1))</span>
+    <span class="kw">for</span> x <span class="kw">in</span> arr:
+        idx = <span class="nm">int</span>(x * k)
+        <span class="kw">if</span> idx == k: idx = k - <span class="nm">1</span>  <span class="cm"># edge case x=1.0</span>
+        baldes[idx].append(x)
+
+    <span class="cm"># Ordenar cada balde</span>
+    <span class="kw">for</span> balde <span class="kw">in</span> baldes:
+        balde.sort()  <span class="cm"># ou insertion_sort(balde)</span>
+
+    <span class="cm"># Concatenar</span>
+    <span class="kw">return</span> [x <span class="kw">for</span> b <span class="kw">in</span> baldes <span class="kw">for</span> x <span class="kw">in</span> b]
+
+arr = [<span class="nm">0.78</span>, <span class="nm">0.17</span>, <span class="nm">0.39</span>, <span class="nm">0.26</span>, <span class="nm">0.72</span>]
+print(bucket_sort(arr))  <span class="cm"># [0.17, 0.26, 0.39, 0.72, 0.78]</span>
+
+<span class="cm"># Para inteiros em [min, max]:</span>
+<span class="kw">def</span> <span class="fn">bucket_sort_int</span>(arr, k=<span class="nm">None</span>):
+    <span class="kw">if not</span> arr: <span class="kw">return</span> arr
+    mn, mx = min(arr), max(arr)
+    n = len(arr)
+    <span class="kw">if</span> k <span class="kw">is</span> <span class="nm">None</span>: k = n
+    baldes = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(k)]
+    <span class="kw">for</span> x <span class="kw">in</span> arr:
+        idx = <span class="nm">int</span>((x - mn) / (mx - mn + <span class="nm">1</span>) * k)
+        <span class="kw">if</span> idx >= k: idx = k - <span class="nm">1</span>
+        baldes[idx].append(x)
+    <span class="kw">for</span> b <span class="kw">in</span> baldes: b.sort()
+    <span class="kw">return</span> [x <span class="kw">for</span> b <span class="kw">in</span> baldes <span class="kw">for</span> x <span class="kw">in</span> b]</pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static</span> List&lt;Double&gt; <span class="fn">bucketSort</span>(List&lt;Double&gt; arr) {
+    <span class="kw">int</span> n = arr.size();
+    List&lt;List&lt;Double&gt;&gt; baldes = <span class="kw">new</span> ArrayList<>();
+    <span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">0</span>;i&lt;n;i++) baldes.add(<span class="kw">new</span> ArrayList<>());
+
+    <span class="kw">for</span> (<span class="kw">double</span> x : arr) {
+        <span class="kw">int</span> idx = (<span class="kw">int</span>)(x * n);
+        <span class="kw">if</span>(idx == n) idx = n-<span class="nm">1</span>;
+        baldes.get(idx).add(x);
+    }
+    <span class="kw">for</span> (List&lt;Double&gt; b : baldes) Collections.sort(b);
+
+    List&lt;Double&gt; res = <span class="kw">new</span> ArrayList<>();
+    <span class="kw">for</span> (List&lt;Double&gt; b : baldes) res.addAll(b);
+    <span class="kw">return</span> res;
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Bucket Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    const BCOLORS = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#84cc16', '#f97316', '#ec4899'];
+
+    function renderBucketsGrid(buckets, hlBucket = -1) {
+      const container = document.getElementById('buckets-grid');
+      container.innerHTML = buckets.map((b, i) => {
+        const isHl = i === hlBucket;
+        return `<div class="bucket-col">
+      <div class="bucket-header" style="background:${BCOLORS[i % BCOLORS.length]}33;color:${BCOLORS[i % BCOLORS.length]};border-color:${isHl ? BCOLORS[i % BCOLORS.length] : 'transparent'}">
+        [${i}]<br><span style="font-size:0.6rem">[${(i / buckets.length).toFixed(1)}, ${((i + 1) / buckets.length).toFixed(1)})</span>
+      </div>
+      ${b.map(v => `<div class="bucket-val" style="background:${BCOLORS[i % BCOLORS.length]}33;color:${BCOLORS[i % BCOLORS.length]}">${v}</div>`).join('')}
+    </div>`;
+      }).join('');
+    }
+
+    function generateSteps(arr, numBuckets) {
+      const s = [];
+      const n = arr.length;
+      const k = numBuckets;
+      const buckets = Array.from({ length: k }, () => []);
+      let result = [...arr];
+
+      s.push({ arr: [...arr], hl: {}, buckets: buckets.map(b => [...b]), hlB: -1, desc: `Iniciando Bucket Sort. n=${n}, k=${k} buckets.`, detail: `Cada bucket cobre o intervalo [i/k, (i+1)/k) onde i é o índice do bucket.`, stats: [{ label: 'n', val: n }, { label: 'k buckets', val: k }] });
+
+      // Fase 1: Distribuir
+      s.push({ arr: [...arr], hl: {}, buckets: buckets.map(b => [...b]), hlB: -1, desc: '--- FASE 1: Distribuindo elementos nos buckets ---', detail: `Fórmula: bucket = ⌊x × k⌋`, stats: [{ label: 'Fase', val: '1 - Distribuir' }] });
+      for (let i = 0; i < n; i++) {
+        const x = arr[i];
+        let idx = Math.floor(x * k);
+        if (idx >= k) idx = k - 1;
+        buckets[idx].push(x);
+        s.push({ arr: [...arr], hl: { comparing: [i] }, buckets: buckets.map(b => [...b]), hlB: idx, desc: `arr[${i}]=${x} → bucket[${idx}] (⌊${x}×${k}⌋ = ${idx})`, detail: `Intervalo do bucket ${idx}: [${(idx / k).toFixed(2)}, ${((idx + 1) / k).toFixed(2)})`, stats: [{ label: 'Fase', val: '1 - Distribuir' }, { label: 'Elemento', val: x }, { label: 'Bucket', val: idx }] });
+      }
+
+      // Fase 2: Ordenar cada bucket
+      s.push({ arr: [...arr], hl: {}, buckets: buckets.map(b => [...b]), hlB: -1, desc: '--- FASE 2: Ordenando cada bucket com Insertion Sort ---', detail: ``, stats: [{ label: 'Fase', val: '2 - Ordenar buckets' }] });
+      for (let i = 0; i < k; i++) {
+        if (buckets[i].length > 1) {
+          buckets[i].sort((a, b) => a - b);
+          s.push({ arr: [...arr], hl: {}, buckets: buckets.map(b => [...b]), hlB: i, desc: `Bucket[${i}] ordenado: [${buckets[i].join(', ')}]`, detail: `${buckets[i].length} elementos ordenados com Insertion Sort.`, stats: [{ label: 'Bucket', val: i }] });
+        } else {
+          s.push({ arr: [...arr], hl: {}, buckets: buckets.map(b => [...b]), hlB: i, desc: `Bucket[${i}]: [${buckets[i].join(', ')}] — ${buckets[i].length === 0 ? 'vazio (skip)' : '1 elemento (já ordenado)'}`, detail: ``, stats: [{ label: 'Bucket', val: i }] });
+        }
+      }
+
+      // Fase 3: Concatenar
+      result = buckets.flat();
+      s.push({ arr: [...result], hl: { sorted: [...Array(n).keys()] }, buckets: buckets.map(b => [...b]), hlB: -1, desc: '✅ Bucket Sort concluído! Concatenando buckets em ordem.', detail: `Resultado: [${result.join(', ')}]`, stats: [{ label: 'Fase', val: '3 - Concluído' }] });
+      return s;
+    }
+
+    function rebuild() {
+      const raw = document.getElementById('arr-input').value;
+      let arr = raw.split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x) && x >= 0 && x < 1);
+      if (!arr.length) {
+        // Try integers and normalize
+        arr = parseArray(raw);
+        if (!arr.length) return;
+        const min = Math.min(...arr), max = Math.max(...arr);
+        arr = arr.map(x => parseFloat(((x - min) / (max - min + 0.001)).toFixed(2)));
+      }
+      const k = parseInt(document.getElementById('num-buckets').value) || 5;
+      const steps = generateSteps(arr, k);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr.map(v => Math.round(v * 100)), step.hl, { padTop: 55, padBottom: 40 });
+        renderBucketsGrid(step.buckets, step.hlB);
+      };
+      vis.setSteps(steps);
+    }
+    function generate() {
+      const n = 10;
+      const arr = Array.from({ length: n }, () => Math.round(Math.random() * 100) / 100);
+      document.getElementById('arr-input').value = arr.join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Radix Sort LSD – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .digit-highlight {
+      display: inline-block;
+      background: var(--warning);
+      color: #000;
+      font-weight: bold;
+      padding: 0 2px;
+      border-radius: 3px
+    }
+
+    .buckets-viz {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      padding: 8px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      min-height: 80px
+    }
+
+    .bucket-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px
+    }
+
+    .bucket-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: monospace;
+      font-weight: bold
+    }
+
+    .bucket-item {
+      background: var(--accent);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-family: monospace;
+      font-weight: bold;
+      width: 100%;
+      text-align: center
+    }
+
+    .digit-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+      align-items: center
+    }
+
+    .digit-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 0.9rem;
+      border: 2px solid transparent;
+      gap: 0
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Radix Sort LSD</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔡 <span>Radix Sort LSD</span></h1>
+      <p class="algo-subtitle">
+        Ordena processando um <strong>dígito de cada vez</strong>, do menos ao mais significativo
+        (Least Significant Digit). Usa Counting Sort como subrotina estável.
+        <strong>Não compara elementos!</strong> Linear para inteiros de tamanho fixo.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Tempo</div>
+        <div class="info-box-value" style="color:var(--success)">O(d·(n+k))</div>
+        <div class="info-box-sub">d=dígitos, k=base (10)</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n+k)</div>
+        <div class="info-box-sub">Array temporário</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim</div>
+        <div class="info-box-sub">Essencial para funcionar!</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📐</div>
+        <div class="info-box-title">Direção</div>
+        <div class="info-box-value" style="color:var(--info)">LSD → MSD</div>
+        <div class="info-box-sub">Unidades → Dezenas → …</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização – Dígito a Dígito</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="170, 45, 75, 90, 802, 24, 2, 66"
+            style="width:260px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="800"></label>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px">Array atual (dígito em destaque):</div>
+      <div id="digit-row" class="digit-row"
+        style="margin-bottom:12px;min-height:40px;padding:8px;background:var(--bg-primary);border-radius:8px"></div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Buckets (0–9) para o dígito atual:</div>
+      <div id="buckets-viz" class="buckets-viz"></div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Veja como cada passagem pelo dígito unidade, dezena,
+          centena ordena progressivamente.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Algoritmo LSD</div>
+        <ol class="steps-list">
+          <li>Encontra o número máximo (para saber quantos dígitos há).</li>
+          <li>Para cada posição de dígito (unidade, dezena, centena…):</li>
+          <li>Extrai o dígito de cada número: <code>(num / 10^pos) % 10</code>.</li>
+          <li>Usa Counting Sort <strong>estável</strong> para ordenar pelo dígito atual.</li>
+          <li>Após todas as passagens, o array está ordenado.</li>
+        </ol>
+        <div class="callout callout-info" style="margin-top:12px">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Por que estabilidade é crucial?</strong> Se a ordenação por dezena
+            desordenasse os elementos com mesma dezena (que já estavam corretos pela unidade), o resultado final estaria
+            errado.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Exemplo Visual</div>
+        <div
+          style="font-family:monospace;font-size:0.85rem;background:var(--bg-tertiary);padding:12px;border-radius:8px">
+          <div style="color:var(--text-muted);margin-bottom:6px">Exemplo: [170, 45, 75, 90, 802, 24, 2, 66]</div>
+          <div style="margin-bottom:4px"><span style="color:var(--warning)">Unidades:</span> 170,90,802,2 | 24 | 45,75 |
+            66</div>
+          <div style="margin-bottom:4px">→ [170, 90, 802, 2, 24, 45, 75, 66]</div>
+          <div style="margin-bottom:4px"><span style="color:var(--warning)">Dezenas:</span> 802,2 | 24 | 45 | 66 |
+            170,75 | 90</div>
+          <div style="margin-bottom:4px">→ [802, 2, 24, 45, 66, 170, 75, 90]</div>
+          <div style="margin-bottom:4px"><span style="color:var(--warning)">Centenas:</span> 2,24,45,66,75,90 | 170 |
+            802</div>
+          <div>→ [2, 24, 45, 66, 75, 90, 170, 802] ✅</div>
+        </div>
+      </div>
+    </div>
+
+  <div class="teoria">
+    <h2>Teoria Aprofundada — Radix Sort LSD</h2>
+
+    <h3>1. Intuição: Ordenando Como uma Máquina de Cartões Perfurados</h3>
+    <p>Radix Sort LSD é um dos algoritmos mais antigos — foi usado mecanicamente desde o século XIX em máquinas de cartões perfurados da IBM (Herman Hollerith, 1887). A ideia: processar os dígitos menos significativos primeiro, de forma que os mais significativos "dominem" no final.</p>
+    <div class="callout callout-info">
+      <div class="callout-icon">📜</div>
+      <div class="callout-text">Em 1954, o Radix Sort LSD foi implementado digitalmente pela primeira vez no UNIVAC I. Por décadas foi o único algoritmo linear disponível para dados inteiros. Knuth o descreveu em detalhes no volume 3 de "The Art of Computer Programming" (1973).</div>
+    </div>
+
+    <h3>2. Por que Processar do LSD para MSD?</h3>
+    <p>A chave do LSD é que ordenamos do dígito menos para o mais significativo, usando sempre um sort estável:</p>
+    <div class="two-panel">
+      <div>
+        <strong>LSD (do menos ao mais significativo):</strong>
+        <ul>
+          <li>Passe 1 (unidades): ordena por último dígito</li>
+          <li>Passe 2 (dezenas): reordena por segundo dígito, mantendo ordem dos elementos com mesmo dígito (estabilidade!)</li>
+          <li>Passe d: ordena pelo dígito mais significativo</li>
+          <li>Resultado: completamente ordenado</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Por que NÃO do MSD para LSD?</strong>
+        <ul>
+          <li>Se primeiro ordenarmos por centenas, depois dezenas bagunça a ordenação por centenas</li>
+          <li>Para MSD funcionar precisaria de buckets recursivos (é o que o Radix MSD faz)</li>
+          <li>LSD é mais simples: apenas d passes sequenciais de Counting Sort</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>3. Análise de Complexidade Detalhada</h3>
+    <p>Seja n = número de elementos, d = número de dígitos, b = base (número de buckets):</p>
+    <div class="derivation">
+      <span class="d-step">Cada passe de Counting Sort por dígito: O(n + b)</span>
+      <span class="d-result">Número de passes: d = ⌈log_b(max)⌉ onde max é o valor máximo</span>
+      <span class="d-step">Custo total: T(n) = d · O(n + b) = O(d · (n + b))</span>
+      <span class="d-result">Para base 10 e inteiros de 32 bits: d ≤ 10, b = 10 → O(10n) = O(n)</span>
+      <span class="d-step">Escolha ótima de base: minimizar d·(n+b) com d·log₂(b) = W (W = bits do valor)</span>
+      <span class="d-result">b = n → d = W/log₂(n) → T(n) = O(W·n/log n) comparado a O(n log n) para comparações</span>
+    </div>
+    <div class="callout callout-success">
+      <div class="callout-icon">⚡</div>
+      <div class="callout-text"><strong>Para inteiros de 32 bits com base 256 (1 byte por vez):</strong> d = 4 passes, b = 256. Custo: 4·(n + 256) ≈ 4n para n grande. Isso é 4× mais rápido que O(n log n) para grandes n e supera Quick Sort na prática para n &gt; 10⁶.</div>
+    </div>
+
+    <h3>4. Traço Completo com Prova de Estabilidade</h3>
+    <p>Array: <code>[170, 45, 75, 90, 802, 24, 2, 66]</code></p>
+    <table class="trace-table">
+      <tr><th>Passe</th><th>Dígito extraído</th><th>Distribuição nos buckets</th><th>Array resultante</th></tr>
+      <tr>
+        <td>1 (unidades)</td>
+        <td>170→0, 45→5, 75→5, 90→0, 802→2, 24→4, 2→2, 66→6</td>
+        <td>[0]: 170,90 | [2]: 802,2 | [4]: 24 | [5]: 45,75 | [6]: 66</td>
+        <td>[170, 90, 802, 2, 24, 45, 75, 66]</td>
+      </tr>
+      <tr>
+        <td>2 (dezenas)</td>
+        <td>170→7, 90→9, 802→0, 2→0, 24→2, 45→4, 75→7, 66→6</td>
+        <td>[0]: 802,2 | [2]: 24 | [4]: 45 | [6]: 66 | [7]: 170,75 | [9]: 90</td>
+        <td>[802, 2, 24, 45, 66, 170, 75, 90]</td>
+      </tr>
+      <tr>
+        <td>3 (centenas)</td>
+        <td>802→8, 2→0, 24→0, 45→0, 66→0, 170→1, 75→0, 90→0</td>
+        <td>[0]: 2,24,45,66,75,90 | [1]: 170 | [8]: 802</td>
+        <td>[2, 24, 45, 66, 75, 90, 170, 802] ✓</td>
+      </tr>
+    </table>
+    <p><strong>Verificação de estabilidade:</strong> Após o passe de dezenas, 170 e 75 ambos têm dígito de dezenas = 7. Na ordem relativa: 170 apareceu primeiro no input desse passe, logo 170 vem antes de 75. Isso é correto: 170 &lt; 75? Não, 170 &gt; 75, então a ordenação final separará os dois — mas a estabilidade garante que enquanto os dígitos mais significativos não foram processados, a ordem relativa é preservada.</p>
+
+    <h3>5. Prova Formal de Correção</h3>
+    <div class="invariant-box">
+      <strong>Invariante:</strong> Após d' passes (processando os d' dígitos menos significativos), o array está ordenado considerando apenas esses d' dígitos.<br><br>
+      <strong>Base (d'=0):</strong> Antes de qualquer passe, nenhum dígito processado. Trivialmente verdadeiro (qualquer ordem é "ordenada" por 0 dígitos). ✓<br>
+      <strong>Passo:</strong> Assumindo que após d' passes o array está ordenado pelos d' dígitos menos significativos. O passe d'+1 ordena pelo dígito d'+1-ésimo usando sort estável. Para dois elementos com mesmo dígito d'+1, o sort estável preserva a ordem relativa → eles continuam ordenados pelos d' dígitos anteriores. Para elementos com dígitos d'+1 diferentes, a ordem pelo novo dígito é correta. ✓<br>
+      <strong>Conclusão:</strong> Após d passes totais, o array está ordenado por todos os d dígitos. ✓
+    </div>
+
+    <h3>6. Radix Sort com Diferentes Bases</h3>
+    <p>A escolha da base b afeta diretamente a performance:</p>
+    <table class="trace-table">
+      <tr><th>Base b</th><th>Buckets</th><th>Passes (32 bits)</th><th>Custo por passe</th><th>Custo total</th></tr>
+      <tr><td>2 (binário)</td><td>2</td><td>32</td><td>O(n+2) ≈ O(n)</td><td>O(32n) = O(n)</td></tr>
+      <tr><td>10 (decimal)</td><td>10</td><td>10</td><td>O(n+10)</td><td>O(10n)</td></tr>
+      <tr><td>16 (hex)</td><td>16</td><td>8</td><td>O(n+16)</td><td>O(8n)</td></tr>
+      <tr><td>256 (bytes)</td><td>256</td><td>4</td><td>O(n+256)</td><td>O(4n)</td></tr>
+      <tr><td>65536</td><td>65536</td><td>2</td><td>O(n+65536)</td><td>O(2n) mas memoria!</td></tr>
+    </table>
+    <p>Para n &gt; 65536, base 256 (4 passes, 256 buckets) é geralmente o ponto ótimo de balanço entre número de passes e custo de memória de cada passe.</p>
+
+    <h3>7. LSD vs MSD: Quando Usar Cada Um</h3>
+    <div class="two-panel">
+      <div>
+        <strong>Use LSD quando:</strong>
+        <ul>
+          <li>Todos os elementos têm o mesmo número de dígitos (ou padding é barato)</li>
+          <li>Ordenação estável é necessária</li>
+          <li>Implementação simples é preferível</li>
+          <li>Ordenando inteiros de tamanho fixo (int, long)</li>
+          <li>Arrays grandes e densos</li>
+        </ul>
+      </div>
+      <div>
+        <strong>Use MSD quando:</strong>
+        <ul>
+          <li>Strings com comprimentos muito variados (MSD para early termination)</li>
+          <li>Dados com prefixos comuns longos (pode pular dígitos)</li>
+          <li>Ordenação in-place aproximada é necessária</li>
+          <li>Dados esparsos onde muitos buckets ficam vazios</li>
+          <li>Necessidade de ordenação parcial (só os k maiores)</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>8. Radix Sort com Inteiros Negativos</h3>
+    <p>Radix Sort padrão só funciona com não-negativos. Para negativos:</p>
+    <ol>
+      <li><strong>Deslocamento (offset):</strong> adicione |min| a todos os elementos → todos ≥ 0. Sort. Subtraia |min|. Custo: O(n).</li>
+      <li><strong>Separação:</strong> separe negativos de positivos, ordene cada grupo, inverta os negativos. Combine.</li>
+      <li><strong>Complemento de dois:</strong> para inteiros em complemento de 2, processe como unsigned exceto o bit de sinal (inverta sua interpretação no último passe).</li>
+    </ol>
+
+    <h3>9. Comparação com Radix Sort MSD</h3>
+    <table class="trace-table">
+      <tr><th>Aspecto</th><th>LSD</th><th>MSD</th></tr>
+      <tr><td>Direção de processamento</td><td>Unidades → Centenas</td><td>Centenas → Unidades</td></tr>
+      <tr><td>Implementação</td><td>Iterativa simples</td><td>Recursiva (ou pilha explícita)</td></tr>
+      <tr><td>Estabilidade necessária</td><td>Sim (para Counting Sort interno)</td><td>Não (cada bucket é independente)</td></tr>
+      <tr><td>Espaço</td><td>O(n+b)</td><td>O(n+b·d) na pilha de recursão</td></tr>
+      <tr><td>Strings de comprimento variável</td><td>Requer padding</td><td>Natural (para no dígito final)</td></tr>
+      <tr><td>Early termination</td><td>Não</td><td>Sim (se elementos distintos por prefixo)</td></tr>
+    </table>
+
+    <h3>10. Aplicações Práticas do Radix Sort LSD</h3>
+    <ul>
+      <li><strong>Banco de dados:</strong> Ordenação de chaves inteiras em disco (usa base 256 por eficiência de I/O)</li>
+      <li><strong>Ordenação de endereços IP:</strong> 4 passes de 8 bits cada para IPv4</li>
+      <li><strong>Processamento de logs:</strong> timestamps (inteiros de 64 bits → 8 passes de 8 bits)</li>
+      <li><strong>Computação gráfica:</strong> Z-buffer sorting para hidden surface removal em tempo real</li>
+      <li><strong>Suffix array construction:</strong> DC3/SA-IS usam variantes de Radix Sort</li>
+      <li><strong>Compressão de dados:</strong> BWT (Burrows-Wheeler Transform) usa Radix Sort</li>
+    </ul>
+  </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">radixSortLSD</span>(arr):
+    maxVal ← máximo(arr)
+    exp ← 1    <span class="cm">// 1 = unidades, 10 = dezenas, 100 = centenas...</span>
+
+    <span class="kw">enquanto</span> maxVal / exp > 0:
+        countingSortPorDigito(arr, exp)
+        exp ← exp * 10
+
+<span class="kw">função</span> <span class="fn">countingSortPorDigito</span>(arr, exp):
+    n ← comprimento(arr)
+    output ← array de zeros, tamanho n
+    count  ← array de zeros, tamanho 10  <span class="cm">// dígitos 0-9</span>
+
+    <span class="cm">// Contar por dígito</span>
+    <span class="kw">para cada</span> x <span class="kw">em</span> arr:
+        d ← (x / exp) % 10
+        count[d]++
+
+    <span class="cm">// Acumular</span>
+    <span class="kw">para</span> i <span class="kw">de</span> 1 <span class="kw">até</span> 9:
+        count[i] += count[i-1]
+
+    <span class="cm">// Distribuir (de trás para frente = estável)</span>
+    <span class="kw">para</span> i <span class="kw">de</span> n-1 <span class="kw">até</span> 0 (dec.):
+        d ← (arr[i] / exp) % 10
+        output[count[d]-1] ← arr[i]
+        count[d]--
+
+    arr ← output</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">radix_sort_lsd</span>(arr):
+    max_val = max(arr)
+    exp = <span class="nm">1</span>
+    <span class="kw">while</span> max_val // exp > <span class="nm">0</span>:
+        arr = counting_sort_digit(arr, exp)
+        exp *= <span class="nm">10</span>
+    <span class="kw">return</span> arr
+
+<span class="kw">def</span> <span class="fn">counting_sort_digit</span>(arr, exp):
+    n = len(arr)
+    output = [<span class="nm">0</span>] * n
+    count = [<span class="nm">0</span>] * <span class="nm">10</span>
+
+    <span class="kw">for</span> x <span class="kw">in</span> arr:
+        d = (x // exp) % <span class="nm">10</span>
+        count[d] += <span class="nm">1</span>
+
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, <span class="nm">10</span>):
+        count[i] += count[i - <span class="nm">1</span>]
+
+    <span class="kw">for</span> i <span class="kw">in</span> range(n - <span class="nm">1</span>, -<span class="nm">1</span>, -<span class="nm">1</span>):
+        d = (arr[i] // exp) % <span class="nm">10</span>
+        output[count[d] - <span class="nm">1</span>] = arr[i]
+        count[d] -= <span class="nm">1</span>
+
+    <span class="kw">return</span> output
+
+arr = [<span class="nm">170</span>, <span class="nm">45</span>, <span class="nm">75</span>, <span class="nm">90</span>, <span class="nm">802</span>, <span class="nm">24</span>, <span class="nm">2</span>, <span class="nm">66</span>]
+print(radix_sort_lsd(arr))  <span class="cm"># [2, 24, 45, 66, 75, 90, 170, 802]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">radixSortLSD</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> max = Arrays.stream(arr).max().getAsInt();
+    <span class="kw">for</span> (<span class="kw">int</span> exp = <span class="nm">1</span>; max / exp > <span class="nm">0</span>; exp *= <span class="nm">10</span>)
+        countSortDigit(arr, exp);
+}
+<span class="kw">static void</span> <span class="fn">countSortDigit</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> exp) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">int</span>[] out = <span class="kw">new int</span>[n], cnt = <span class="kw">new int</span>[<span class="nm">10</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> x : arr) cnt[(x/exp)%<span class="nm">10</span>]++;
+    <span class="kw">for</span> (<span class="kw">int</span> i=<span class="nm">1</span>;i<<span class="nm">10</span>;i++) cnt[i]+=cnt[i-<span class="nm">1</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> i=n-<span class="nm">1</span>;i>=<span class="nm">0</span>;i--) out[--cnt[(arr[i]/exp)%<span class="nm">10</span>]]=arr[i];
+    System.arraycopy(out,<span class="nm">0</span>,arr,<span class="nm">0</span>,n);
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Radix Sort LSD</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+
+    function getDigit(num, exp) { return Math.floor(num / exp) % 10; }
+
+    function renderDigitRow(arr, exp, hlIdx = -1) {
+      const container = document.getElementById('digit-row');
+      const digits = arr.map((v, i) => {
+        const d = getDigit(v, exp);
+        const s = String(v).padStart(String(Math.max(...arr)).length, '0');
+        const expPos = Math.log10(exp);
+        const digitPos = s.length - 1 - expPos;
+        const before = s.substring(0, digitPos);
+        const highlight = s.charAt(digitPos);
+        const after = s.substring(digitPos + 1);
+        const isHl = i === hlIdx;
+        return `<div class="digit-num" style="background:${isHl ? '#1e1b4b' : '#1e293b'};border-color:${isHl ? C.compare : '#374151'}">${before}<span class="digit-highlight">${highlight}</span>${after}</div>`;
+      });
+      container.innerHTML = digits.join('');
+    }
+
+    function renderBuckets(buckets) {
+      const container = document.getElementById('buckets-viz');
+      container.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const items = buckets[i] || [];
+        return `<div class="bucket-col"><div class="bucket-label">[${i}]</div>${items.map(v => `<div class="bucket-item">${v}</div>`).join('')}</div>`;
+      }).join('');
+    }
+
+    function generateSteps(arr) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      const maxVal = Math.max(...a);
+      const numDigits = String(maxVal).length;
+      let passNum = 0;
+
+      s.push({ arr: [...a], exp: 1, hlIdx: -1, buckets: Array.from({ length: 10 }, () => []), desc: `Iniciando Radix Sort LSD. Máximo=${maxVal}, ${numDigits} dígito(s).`, detail: `Percorreremos cada dígito: unidades (exp=1), dezenas (exp=10), centenas (exp=100)…`, stats: [{ label: 'Passagem', val: 0 }, { label: 'Dígitos totais', val: numDigits }] });
+
+      for (let exp = 1; Math.floor(maxVal / exp) > 0; exp *= 10) {
+        passNum++;
+        const posName = exp === 1 ? 'Unidades' : exp === 10 ? 'Dezenas' : exp === 100 ? 'Centenas' : 'exp=' + exp;
+        const buckets = Array.from({ length: 10 }, () => []);
+
+        s.push({ arr: [...a], exp, hlIdx: -1, buckets, desc: `--- Passagem ${passNum}: ${posName} (exp=${exp}) ---`, detail: `Vamos distribuir cada elemento para o bucket correspondente ao dígito ${posName.toLowerCase()}.`, stats: [{ label: 'Passagem', val: passNum }, { label: 'Dígito', val: posName }] });
+
+        // Distribuir para buckets
+        for (let i = 0; i < n; i++) {
+          const d = getDigit(a[i], exp);
+          buckets[d].push(a[i]);
+          s.push({ arr: [...a], exp, hlIdx: i, buckets: buckets.map(b => [...b]), desc: `a[${i}]=${a[i]}: dígito ${posName.toLowerCase()} = ${d} → bucket [${d}]`, detail: `(${a[i]} / ${exp}) % 10 = ${d}`, stats: [{ label: 'Passagem', val: passNum }, { label: 'Elemento', val: a[i] }, { label: 'Bucket', val: d }] });
+        }
+
+        // Coletar dos buckets (LSD da esquerda para direita dos buckets)
+        let k = 0;
+        for (let d = 0; d < 10; d++) {
+          for (const val of buckets[d]) {
+            a[k++] = val;
+          }
+        }
+        s.push({ arr: [...a], exp, hlIdx: -1, buckets: buckets.map(b => [...b]), desc: `Coletando dos buckets em ordem (0→9). Array após passagem ${passNum}: [${a.join(', ')}]`, detail: `Ordenado por ${posName.toLowerCase()}.`, stats: [{ label: 'Passagem', val: passNum }, { label: 'Dígito', val: posName }] });
+      }
+      s.push({ arr: [...a], exp: 1, hlIdx: -1, buckets: Array.from({ length: 10 }, () => []), desc: '✅ Radix Sort LSD concluído!', detail: `Array: [${a.join(', ')}]`, stats: [{ label: 'Passagens', val: passNum }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value).filter(x => x >= 0);
+      if (!arr.length) return;
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, { comparing: step.hlIdx >= 0 ? [step.hlIdx] : [] });
+        renderDigitRow(step.arr, step.exp, step.hlIdx);
+        renderBuckets(step.buckets);
+      };
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(8, 1, 999).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

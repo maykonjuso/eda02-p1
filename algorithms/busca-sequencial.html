@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Busca Sequencial – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Busca Sequencial</span>
+  </nav>
+
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔎 Busca <span>Sequencial</span></h1>
+      <p class="algo-subtitle">
+        O algoritmo mais simples de busca: percorre o array elemento por elemento, da esquerda para a direita,
+        até encontrar o alvo ou chegar ao fim. Funciona em qualquer array (ordenado ou não).
+      </p>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Melhor Caso</div>
+        <div class="info-box-value" style="color:var(--success)">O(1)</div>
+        <div class="info-box-sub">1ª posição é o alvo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n/2)</div>
+        <div class="info-box-sub">Alvo no meio</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n)</div>
+        <div class="info-box-sub">Alvo não existe ou último</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--info)">O(1)</div>
+        <div class="info-box-sub">Sem memória extra</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="14, 3, 27, 8, 42, 19, 5, 36" style="width:240px"></label>
+        <label>Buscar: <input type="number" id="target-input" value="19" style="width:70px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="1200"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-default)"></div>Não visitado
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando agora
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4b5563"></div>Já verificado
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Encontrado!
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--danger)"></div>Não encontrado
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Configure o array e o valor a buscar, depois clique em <strong>Executar</strong>.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Como Funciona – Passo a Passo</div>
+        <ol class="steps-list">
+          <li>Comece no índice <code>i = 0</code> (primeiro elemento).</li>
+          <li>Compare <code>array[i]</code> com o valor buscado.</li>
+          <li>Se <code>array[i] == alvo</code> → <strong>encontrado!</strong> Retorne o índice <code>i</code>.</li>
+          <li>Caso contrário, avance: <code>i = i + 1</code>.</li>
+          <li>Se <code>i == n</code> (chegou ao fim sem encontrar) → retorne <code>-1</code> (não encontrado).</li>
+          <li>Volte ao passo 2.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Características</div>
+        <div class="callout callout-success">
+          <div class="callout-icon">✅</div>
+          <div class="callout-text"><strong>Vantagens</strong>Funciona em qualquer array (ordenado ou não). Simples de
+            implementar. Sem pré-processamento.</div>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Desvantagens</strong>Muito lento para arrays grandes. Verifica todos os
+            elementos no pior caso. Não aproveita ordenação.</div>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Quando usar?</strong>Arrays pequenos (&lt;100 elementos), arrays não
+            ordenados onde não compensa ordenar, busca única em lista encadeada.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Busca Sequencial</div>
+
+      <h3>1. Definição Formal e Variantes</h3>
+      <p>A <strong>Busca Sequencial</strong> (também chamada de busca linear ou busca exaustiva) é o algoritmo
+        fundamental de pesquisa que verifica cada elemento do conjunto de dados em ordem, um por vez, até encontrar o
+        elemento alvo ou esgotar todos os elementos. Não impõe nenhum requisito de pré-ordenação ao conjunto de dados —
+        é o único algoritmo de busca que funciona em qualquer estrutura sequencial (array, lista encadeada, fita
+        magnética, stream).</p>
+      <p>Existem duas variantes principais: a <strong>versão padrão</strong>, que usa uma condição de parada dupla
+        (<code>i &lt; n AND arr[i] == alvo</code>), e a <strong>versão com sentinela</strong>, que elimina uma das
+        verificações a cada iteração inserindo o próprio alvo ao final do array, garantindo que o loop sempre termine
+        sem checar o limite de array.</p>
+
+      <h3>2. Análise de Complexidade — Derivação Matemática</h3>
+      <div class="two-panel">
+        <div>
+          <p><strong>Caso Melhor:</strong> O alvo está na posição 0. Apenas 1 comparação. O(1).</p>
+          <p><strong>Caso Pior:</strong> O alvo não existe ou está na última posição. São <em>n</em> comparações. O(n).
+          </p>
+          <p><strong>Caso Médio</strong> (análise probabilística): Se o alvo está presente com probabilidade <em>p</em>
+            e cada posição é equiprovável:</p>
+          <div class="formula-box">
+            <span class="label">Número Esperado de Comparações</span>
+            E[C] = p · (n+1)/2 + (1−p) · n
+            <span class="note">Quando p=1 (sempre presente): E[C] = (n+1)/2 ≈ n/2</span>
+            <span class="note">Quando p=0 (nunca presente): E[C] = n</span>
+          </div>
+          <p>Para dados <strong>com frequência de acesso não uniforme</strong>, podemos ordenar os elementos por
+            frequência decrescente (regra de otimização da busca sequencial): os itens mais acessados ficam no começo,
+            reduzindo o número médio de comparações para listas auto-organizáveis.</p>
+        </div>
+        <div>
+          <div class="stat-highlight">
+            <div class="sh-val" style="color:var(--success)">O(1)</div>
+            <div class="sh-label">Melhor caso</div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="stat-highlight">
+            <div class="sh-val" style="color:var(--warning)">O(n/2)</div>
+            <div class="sh-label">Caso médio (alvo presente)</div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="stat-highlight">
+            <div class="sh-val" style="color:var(--danger)">O(n)</div>
+            <div class="sh-label">Pior caso</div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="stat-highlight">
+            <div class="sh-val" style="color:var(--info)">O(1)</div>
+            <div class="sh-label">Espaço auxiliar</div>
+          </div>
+        </div>
+      </div>
+
+      <h3>3. Invariante do Laço (Prova de Correção)</h3>
+      <div class="invariant-box">
+        <div class="inv-label">Invariante</div>
+        <div class="inv-text">Antes de cada iteração com índice <code>i</code>: <strong>o elemento alvo não se encontra
+            em nenhuma das posições <code>arr[0], arr[1], ..., arr[i-1]</code></strong>.<br>
+          <strong>Inicialização:</strong> Quando i=0, o conjunto vazio trivialmente satisfaz a condição.<br>
+          <strong>Manutenção:</strong> Se <code>arr[i] ≠ alvo</code>, avançamos i+1, e a invariante continua valendo
+          pois verificamos arr[i].<br>
+          <strong>Terminação:</strong> (a) Se <code>arr[i] == alvo</code>, encontramos e retornamos i — correto. (b) Se
+          i==n, verificamos todos e não encontramos — retornamos -1 — correto.
+        </div>
+      </div>
+
+      <h3>4. Exemplo Rastreado Manualmente</h3>
+      <p>Buscando o valor <strong>19</strong> no array <code>[14, 3, 27, 8, 42, 19, 5, 36]</code>:</p>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Iteração (i)</th>
+              <th>arr[i]</th>
+              <th>arr[i] == 19?</th>
+              <th>Ação</th>
+              <th>Comparações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>14</td>
+              <td>Não</td>
+              <td>Avança i</td>
+              <td>1</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>3</td>
+              <td>Não</td>
+              <td>Avança i</td>
+              <td>2</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>27</td>
+              <td>Não</td>
+              <td>Avança i</td>
+              <td>3</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>8</td>
+              <td>Não</td>
+              <td>Avança i</td>
+              <td>4</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>42</td>
+              <td>Não</td>
+              <td>Avança i</td>
+              <td>5</td>
+            </tr>
+            <tr class="ok-row">
+              <td>5</td>
+              <td><strong>19</strong></td>
+              <td><strong>SIM ✓</strong></td>
+              <td><strong>Retorna 5</strong></td>
+              <td><strong>6</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Resultado: encontrado na posição 5 com 6 comparações. n=8, então o pior caso seria 8 comparações — usamos 75%
+        do pior caso.</p>
+
+      <h3>5. Otimização com Sentinela</h3>
+      <p>A versão padrão verifica <strong>duas condições</strong> a cada passo: <code>i &lt; n</code> (limite do array)
+        e <code>arr[i] == alvo</code>. A versão com sentinela elimina a verificação de limite colocando o alvo ao final
+        do array. O loop apenas verifica <code>arr[i] == alvo</code>:</p>
+      <div class="formula-box">
+        <span class="label">Economia da Sentinela</span>
+        n comparações → 2n verificações (padrão)<br>
+        n comparações → n verificações (sentinela)
+        <span class="note">Reduz o número de operações em ~50%, mas requer modificar o array</span>
+      </div>
+
+      <h3>6. Busca Sequencial em Listas Encadeadas</h3>
+      <p>Para listas encadeadas, a busca sequencial é a <strong>única opção</strong> pois não há acesso aleatório. A
+        complexidade permanece O(n), mas há overhead de ponteiros. Otimização: mover o elemento encontrado para o início
+        (política Move-to-Front) ou para uma posição anterior (política Transpose). Ambas criam uma lista
+        auto-organizável que adapta a ordem de busca à frequência de acesso.</p>
+
+      <h3>7. Quando Usar Busca Sequencial vs Alternativas</h3>
+      <div class="three-panel">
+        <div class="callout callout-success">
+          <div class="callout-icon">✅</div>
+          <div class="callout-text"><strong>Use Sequencial quando:</strong> n pequeno (&lt;50), dados não ordenados sem
+            valor em ordenar, busca única em lista encadeada, dados chegando em stream, busca por critério complexo que
+            não permite hash ou ordem.</div>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-icon">⚡</div>
+          <div class="callout-text"><strong>Use Binária quando:</strong> array está (ou pode ser) ordenado, n &gt; 50,
+            buscas repetidas no mesmo array. Custo de ordenação O(n log n) amortiza com &gt; log n buscas.</div>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-icon">🗂️</div>
+          <div class="callout-text"><strong>Use Hash quando:</strong> n grande, buscas muito frequentes, chaves são
+            strings ou inteiros, O(1) é necessário, pode-se tolerar O(n) espaço extra.</div>
+        </div>
+      </div>
+
+      <h3>8. Aplicações Práticas Reais</h3>
+      <ul>
+        <li><strong>Busca em texto não estruturado:</strong> grep, pesquisa em documentos sem índice.</li>
+        <li><strong>Validação de entrada:</strong> verificar se um valor já existe em uma lista de bloqueio pequena.
+        </li>
+        <li><strong>Algoritmos internos:</strong> compiladores procuram símbolos em tabelas pequenas (escopo local).
+        </li>
+        <li><strong>Hardware:</strong> busca em registros de cache da CPU (TLB lookup — n é tão pequeno que sequencial é
+          mais rápido que binário).</li>
+        <li><strong>Jogos:</strong> verificar colisão contra lista de obstáculos próximos (frustum culling
+          simplificado).</li>
+      </ul>
+
+      <h3>9. Nota Histórica</h3>
+      <p>A busca sequencial é o algoritmo de busca mais antigo — predata os computadores digitais. Surgiu naturalmente
+        de processos manuais de busca em fichas e registros físicos. Foi o primeiro algoritmo formalmente analisado em
+        complexidade por Donald Knuth em <em>The Art of Computer Programming</em> (1968), onde desenvolveu a análise
+        probabilística com o conceito de "número esperado de comparações" que ainda usamos hoje.</p>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+        <button class="code-tab" onclick="showTab('c')">C</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">buscaSequencial</span>(array, alvo):
+    <span class="kw">para</span> i <span class="kw">de</span> 0 <span class="kw">até</span> comprimento(array) - 1:
+        <span class="kw">se</span> array[i] == alvo:
+            <span class="kw">retorne</span> i          <span class="cm">// índice do elemento encontrado</span>
+    <span class="kw">retorne</span> -1              <span class="cm">// elemento não encontrado</span>
+
+<span class="cm">// Exemplo de uso:</span>
+arr = [14, 3, 27, 8, 42, 19, 5, 36]
+resultado = buscaSequencial(arr, 19)
+<span class="cm">// resultado = 5 (índice do valor 19)</span></pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">busca_sequencial</span>(array, alvo):
+    <span class="kw">for</span> i, elemento <span class="kw">in</span> enumerate(array):
+        <span class="kw">if</span> elemento == alvo:
+            <span class="kw">return</span> i     <span class="cm"># retorna o índice</span>
+    <span class="kw">return</span> -<span class="nm">1</span>          <span class="cm"># não encontrado</span>
+
+<span class="cm"># Com sentinela (levemente mais rápido)</span>
+<span class="kw">def</span> <span class="fn">busca_sequencial_sentinela</span>(array, alvo):
+    n = len(array)
+    array.append(alvo)   <span class="cm"># sentinela garante terminação</span>
+    i = <span class="nm">0</span>
+    <span class="kw">while</span> array[i] != alvo:
+        i += <span class="nm">1</span>
+    array.pop()           <span class="cm"># remove sentinela</span>
+    <span class="kw">return</span> i <span class="kw">if</span> i < n <span class="kw">else</span> -<span class="nm">1</span>
+
+<span class="cm"># Uso:</span>
+arr = [<span class="nm">14</span>, <span class="nm">3</span>, <span class="nm">27</span>, <span class="nm">8</span>, <span class="nm">42</span>, <span class="nm">19</span>, <span class="nm">5</span>, <span class="nm">36</span>]
+idx = busca_sequencial(arr, <span class="nm">19</span>)
+print(<span class="st">f"Encontrado no índice {idx}"</span>)  <span class="cm"># 5</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public class</span> <span class="fn">BuscaSequencial</span> {
+    <span class="kw">public static int</span> <span class="fn">buscar</span>(<span class="kw">int</span>[] array, <span class="kw">int</span> alvo) {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i < array.length; i++) {
+            <span class="kw">if</span> (array[i] == alvo) {
+                <span class="kw">return</span> i;   <span class="cm">// índice encontrado</span>
+            }
+        }
+        <span class="kw">return</span> -<span class="nm">1</span>;           <span class="cm">// não encontrado</span>
+    }
+
+    <span class="kw">public static void</span> <span class="fn">main</span>(String[] args) {
+        <span class="kw">int</span>[] arr = {<span class="nm">14</span>, <span class="nm">3</span>, <span class="nm">27</span>, <span class="nm">8</span>, <span class="nm">42</span>, <span class="nm">19</span>, <span class="nm">5</span>, <span class="nm">36</span>};
+        <span class="kw">int</span> idx = buscar(arr, <span class="nm">19</span>);
+        System.out.println(<span class="st">"Índice: "</span> + idx); <span class="cm">// 5</span>
+    }
+}</pre>
+      </div>
+      <div id="tab-c" class="code-content">
+        <pre><span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">buscaSequencial</span>(<span class="kw">int</span>* arr, <span class="kw">int</span> n, <span class="kw">int</span> alvo) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i < n; i++) {
+        <span class="kw">if</span> (arr[i] == alvo)
+            <span class="kw">return</span> i;
+    }
+    <span class="kw">return</span> -<span class="nm">1</span>;
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> arr[] = {<span class="nm">14</span>, <span class="nm">3</span>, <span class="nm">27</span>, <span class="nm">8</span>, <span class="nm">42</span>, <span class="nm">19</span>, <span class="nm">5</span>, <span class="nm">36</span>};
+    <span class="kw">int</span> n = <span class="kw">sizeof</span>(arr) / <span class="kw">sizeof</span>(arr[<span class="nm">0</span>]);
+    <span class="kw">int</span> idx = buscaSequencial(arr, n, <span class="nm">19</span>);
+    printf(<span class="st">"Encontrado no índice: %d\n"</span>, idx); <span class="cm">// 5</span>
+    <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>AlgoVisual · Busca Sequencial</p>
+  </footer>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis, steps = [];
+
+    function generateSteps(arr, target) {
+      const s = [];
+      const checked = [];
+      s.push({ arr: [...arr], hl: {}, desc: 'Iniciando busca sequencial.', detail: `Buscando valor: ${target} no array de ${arr.length} elementos.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Índice', val: '-' }] });
+      let comps = 0;
+      for (let i = 0; i < arr.length; i++) {
+        comps++;
+        s.push({ arr: [...arr], hl: { comparing: [i], dim: [...checked] }, desc: `Passo ${i + 1}: Verificando posição [${i}]`, detail: `array[${i}] = ${arr[i]} == ${target}? → ${arr[i] == target ? 'SIM ✓' : 'NÃO ✗'}`, stats: [{ label: 'Comparações', val: comps }, { label: 'Índice atual', val: i }] });
+        if (arr[i] === target) {
+          s.push({ arr: [...arr], hl: { found: i, dim: checked.filter(x => x !== i) }, desc: `✅ Encontrado! Valor ${target} está no índice [${i}].`, detail: `Retornando índice ${i} após ${comps} comparação(ões).`, stats: [{ label: 'Comparações', val: comps }, { label: 'Índice encontrado', val: i }] });
+          return s;
+        }
+        checked.push(i);
+      }
+      s.push({ arr: [...arr], hl: { notFound: [...Array(arr.length).keys()] }, desc: `❌ Não encontrado. Valor ${target} não está no array.`, detail: `Percorremos todos os ${arr.length} elementos. ${comps} comparações realizadas.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Resultado', val: 'Não encontrado' }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      const target = parseInt(document.getElementById('target-input').value);
+      if (!arr.length || isNaN(target)) return;
+      steps = generateSteps(arr, target);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, step.hl);
+      };
+      vis.setSteps(steps);
+    }
+
+    function generate() {
+      const arr = randomArray(10, 1, 50);
+      document.getElementById('arr-input').value = arr.join(', ');
+      const t = arr[Math.floor(Math.random() * arr.length)];
+      document.getElementById('target-input').value = t;
+      rebuild();
+    }
+
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis);
+      rebuild();
+    });
+
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

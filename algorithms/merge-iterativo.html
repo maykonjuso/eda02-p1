@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Merge Iterativo – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .window-viz {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 8px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      min-height: 50px;
+      align-items: center
+    }
+
+    .window-item {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 0.9rem;
+      border: 2px solid transparent
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Merge Iterativo (Bottom-Up)</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🔁 <span>Merge Iterativo</span> (Bottom-Up)</h1>
+      <p class="algo-subtitle">
+        Versão <strong>iterativa</strong> do Merge Sort sem recursão.
+        Começa mesclando subarrays de tamanho 1 (já ordenados), depois 2, 4, 8…
+        Mesmas garantias do recursivo: <strong>O(n log n)</strong>, estável, mas sem pilha de recursão.
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Todos os Casos</div>
+        <div class="info-box-value" style="color:var(--success)">O(n log n)</div>
+        <div class="info-box-sub">Garantido, sem overhead</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💾</div>
+        <div class="info-box-title">Espaço</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n)</div>
+        <div class="info-box-sub">Array auxiliar (sem pilha)</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim</div>
+        <div class="info-box-sub">Igual ao recursivo</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📐</div>
+        <div class="info-box-title">Recursão</div>
+        <div class="info-box-value" style="color:var(--success)">Zero</div>
+        <div class="info-box-sub">Apenas laços</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização – Janelas Crescentes</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="6, 5, 12, 10, 9, 1, 8, 7, 2, 4, 3"
+            style="width:280px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="800"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 4px">Janela sendo mesclada:</div>
+      <div id="window-viz" class="window-viz"></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-low)"></div>Metade esquerda (L)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-high)"></div>Metade direita (R)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Comparando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Copiando
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Mesclado ✓
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Observe as passagens com size=1, depois size=2, 4,
+          8… mesclando janelas crescentes.</div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Diferença: Top-Down vs Bottom-Up</div>
+        <table class="complexity-table">
+          <tr>
+            <th>Aspecto</th>
+            <th>Top-Down (recursivo)</th>
+            <th>Bottom-Up (iterativo)</th>
+          </tr>
+          <tr>
+            <td>Complexidade</td>
+            <td class="best">O(n log n)</td>
+            <td class="best">O(n log n)</td>
+          </tr>
+          <tr>
+            <td>Espaço extra (pilha)</td>
+            <td class="worst">O(log n)</td>
+            <td class="best">O(1)</td>
+          </tr>
+          <tr>
+            <td>Memória total</td>
+            <td class="worst">O(n + log n)</td>
+            <td class="best">O(n)</td>
+          </tr>
+          <tr>
+            <td>Legibilidade</td>
+            <td>Alta (intuitiva)</td>
+            <td>Moderada</td>
+          </tr>
+          <tr>
+            <td>Cache locality</td>
+            <td>Similar</td>
+            <td>Ligeiramente melhor</td>
+          </tr>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Como Funciona Bottom-Up</div>
+        <ol class="steps-list">
+          <li>Começa com size=1 (subarrays de 1 elemento são trivialmente ordenados).</li>
+          <li>Mescla pares de subarrays: [0,size) com [size,2*size), etc.</li>
+          <li>Duplica size: size = 2, 4, 8, 16…</li>
+          <li>Repete até size ≥ n.</li>
+          <li><code>log₂(n)</code> passagens no total.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="teoria">
+      <h2>Teoria Aprofundada — Merge Iterativo (Bottom-Up)</h2>
+
+      <h3>1. Motivação: Eliminando a Recursão</h3>
+      <p>A versão recursiva (top-down) do Merge Sort é elegante, mas tem um custo: a pilha de recursão consome O(log n)
+        de memória e cada chamada de função tem overhead. Para n = 10⁶, isso significa ~20 frames de pilha simultâneos.
+        O Bottom-Up Merge Sort elimina completamente a recursão, usando apenas dois laços encaixados.</p>
+      <div class="callout callout-info">
+        <div class="callout-icon">💡</div>
+        <div class="callout-text"><strong>Princípio geral:</strong> Qualquer recursão pode ser convertida em iteração
+          usando uma pilha explícita. No caso do Merge Sort, a estrutura é tão regular (sempre dividindo pela metade)
+          que nem pilha explícita é necessária — apenas um índice de tamanho de janela que dobra a cada iteração.</div>
+      </div>
+
+      <h3>2. Estrutura dos Dois Laços</h3>
+      <p>O algoritmo Bottom-Up usa exatamente dois laços encaixados:</p>
+      <div class="formula-box">
+        Laço externo: size = 1, 2, 4, 8, ..., n/2 → O(log n) iterações<br>
+        Laço interno: left = 0, 2*size, 4*size, ... → O(n/size) iterações por valor de size<br>
+        Total de merges: Σ_{k=0}^{log n} n/(2^{k+1}) = n/2 + n/4 + ... + 1 = n−1 merges<br>
+        Custo total: O(n log n)
+      </div>
+
+      <h3>3. Traço Manual Completo</h3>
+      <p>Array: <code>[6, 5, 12, 10, 9, 1, 8, 7]</code> (n=8, passos: size=1, 2, 4)</p>
+      <table class="trace-table">
+        <tr>
+          <th>Size</th>
+          <th>left</th>
+          <th>mid</th>
+          <th>right</th>
+          <th>Merge</th>
+          <th>Array após merge</th>
+        </tr>
+        <tr>
+          <td rowspan="4">1</td>
+          <td>0</td>
+          <td>1</td>
+          <td>2</td>
+          <td>[6]+[5] → [5,6]</td>
+          <td>[<strong>5,6</strong>,12,10,9,1,8,7]</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>3</td>
+          <td>4</td>
+          <td>[12]+[10] → [10,12]</td>
+          <td>[5,6,<strong>10,12</strong>,9,1,8,7]</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>5</td>
+          <td>6</td>
+          <td>[9]+[1] → [1,9]</td>
+          <td>[5,6,10,12,<strong>1,9</strong>,8,7]</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>7</td>
+          <td>8</td>
+          <td>[8]+[7] → [7,8]</td>
+          <td>[5,6,10,12,1,9,<strong>7,8</strong>]</td>
+        </tr>
+        <tr>
+          <td rowspan="2">2</td>
+          <td>0</td>
+          <td>2</td>
+          <td>4</td>
+          <td>[5,6]+[10,12] → [5,6,10,12]</td>
+          <td>[<strong>5,6,10,12</strong>,1,9,7,8]</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>6</td>
+          <td>8</td>
+          <td>[1,9]+[7,8] → [1,7,8,9]</td>
+          <td>[5,6,10,12,<strong>1,7,8,9</strong>]</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>0</td>
+          <td>4</td>
+          <td>8</td>
+          <td>[5,6,10,12]+[1,7,8,9]</td>
+          <td>[<strong>1,5,6,7,8,9,10,12</strong>] ✓</td>
+        </tr>
+      </table>
+
+      <h3>4. Tratamento de Arrays com n não Potência de 2</h3>
+      <p>Um cuidado importante: quando n não é potência de 2, o último merge em cada passe pode ter tamanhos desiguais.
+      </p>
+      <div class="callout callout-warning">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-text"><strong>Caso limite:</strong> Para size=4, left=8, n=11: mid = min(left+size, n) = 12
+          → mid = 11 (clamped), mas left=8 já é ≥ n=11 → não há merge. Para left=4: mid=8, right=min(12,11)=11 → merge
+          [arr[4..7]] com [arr[8..10]] (tamanhos 4 e 3). A função merge deve lidar com metades de tamanhos diferentes.
+        </div>
+      </div>
+      <div class="formula-box">
+        mid = min(left + size, n)<br>
+        right = min(left + 2*size, n)<br>
+        Se left ≥ n: pula (nada para mesclar)<br>
+        Se mid ≥ right: pula (metade direita vazia — subarray já ordenado)
+      </div>
+
+      <h3>5. Comparação Detalhada: Top-Down vs Bottom-Up</h3>
+      <table class="trace-table">
+        <tr>
+          <th>Aspecto</th>
+          <th>Top-Down (recursivo)</th>
+          <th>Bottom-Up (iterativo)</th>
+        </tr>
+        <tr>
+          <td>Complexidade de tempo</td>
+          <td>Θ(n log n)</td>
+          <td>Θ(n log n)</td>
+        </tr>
+        <tr>
+          <td>Espaço (heap)</td>
+          <td>O(n)</td>
+          <td>O(n)</td>
+        </tr>
+        <tr>
+          <td>Espaço (pilha)</td>
+          <td>O(log n)</td>
+          <td>O(1)</td>
+        </tr>
+        <tr>
+          <td>Ordem dos merges</td>
+          <td>Profundidade first (DFS)</td>
+          <td>Largura first (BFS)</td>
+        </tr>
+        <tr>
+          <td>Cache locality</td>
+          <td>Pior (pula em índices)</td>
+          <td>Melhor (acesso sequencial)</td>
+        </tr>
+        <tr>
+          <td>Estabilidade</td>
+          <td>Sim</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <td>Adequado para linked lists</td>
+          <td>Sim</td>
+          <td>Sim (mais simples)</td>
+        </tr>
+        <tr>
+          <td>Overhead de função</td>
+          <td>O(log n) chamadas</td>
+          <td>Zero</td>
+        </tr>
+      </table>
+
+      <h3>6. Localidade de Cache: Bottom-Up é Melhor</h3>
+      <p>Na versão top-down, as chamadas recursivas mais profundas acessam subArrays muito pequenos em locais dispersos
+        na memória. Na versão bottom-up, cada passagem percorre o array inteiro sequencialmente:</p>
+      <div class="two-panel">
+        <div>
+          <strong>Top-Down (ordem de acesso):</strong>
+          <pre style="font-size:0.78rem;color:var(--text-muted)">arr[0..n/2] (split)
+arr[0..n/4] (split)
+arr[0..n/8] (merge [0]+[1])
+arr[n/8..n/4] (merge [2]+[3])
+arr[0..n/4] (merge dos dois)
+... (saltos em memória)</pre>
+        </div>
+        <div>
+          <strong>Bottom-Up (ordem de acesso):</strong>
+          <pre style="font-size:0.78rem;color:var(--text-muted)">Passe 1: arr[0..1], arr[2..3], arr[4..5]...
+Passe 2: arr[0..3], arr[4..7], arr[8..11]...
+Passe 3: arr[0..7], arr[8..15]...
+(acesso sequencial em cada passe!)</pre>
+        </div>
+      </div>
+      <p>O padrão sequencial do Bottom-Up resulta em menos cache misses na L1/L2, especialmente para n moderado
+        (10⁴–10⁶).</p>
+
+      <h3>7. Otimização: Ping-Pong (Alternate Buffers)</h3>
+      <p>Uma otimização importante: alterna os buffers de entrada e saída a cada passagem, evitando copiar de volta para
+        o array original:</p>
+      <div class="formula-box">
+        Versão simples: A→temp→A (2n cópias por passe)<br>
+        Ping-Pong: alterna A→B e B→A<br>
+        → n cópias por passe + 1 cópia final se necessário<br>
+        Redução de 50% nas operações de cópia
+      </div>
+      <p>O Timsort e muitas implementações de biblioteca usam ping-pong. Python usa buffers alternados internamente em
+        sua implementação C de timsort.</p>
+
+      <h3>8. Merge Sort Externo com Bottom-Up</h3>
+      <p>O modelo Bottom-Up mapeia diretamente para ordenação em disco:</p>
+      <ol>
+        <li><strong>Passe 0:</strong> Lê blocos de M bytes, ordena na RAM, grava runs de tamanho M</li>
+        <li><strong>Passe 1:</strong> k-way merge de runs tamanho M → runs tamanho k·M</li>
+        <li><strong>Passe 2:</strong> k-way merge de runs tamanho k·M → runs tamanho k²·M</li>
+        <li>Após ⌈log_k(n/M)⌉ passos, o arquivo inteiro está ordenado</li>
+      </ol>
+      <div class="callout callout-success">
+        <div class="callout-icon">🗄️</div>
+        <div class="callout-text"><strong>Banco de dados:</strong> PostgreSQL, MySQL e Oracle usam este algoritmo exato
+          quando a cláusula ORDER BY não cabe na memória. A variável <code>work_mem</code> no PostgreSQL controla M (o
+          tamanho do bloco na RAM). Com work_mem=4MB e k=8 vias, um arquivo de 256MB é ordenado em apenas 2 passos de
+          I/O.</div>
+      </div>
+
+      <h3>9. Variante: Timsort e Runs Adaptativos</h3>
+      <p>O Timsort (Tim Peters, 2002) combina Bottom-Up Merge Sort com runs naturais:</p>
+      <ol>
+        <li>Detecta runs naturais no input (sequências crescentes ou decrescentes)</li>
+        <li>Para runs menores que minrun (32–64), estende com Binary Insertion Sort</li>
+        <li>Empilha runs e mescla usando regras para manter a pilha balanceada</li>
+        <li>Resultado: O(n) para dados quase ordenados, O(n log n) para aleatórios</li>
+      </ol>
+      <div class="formula-box">
+        Timsort mantém invariante na pilha de runs: |run[i]| &gt; |run[i+1]| + |run[i+2]|<br>
+        Esta invariante garante O(log n) elementos na pilha e merges eficientes
+      </div>
+
+      <h3>10. Análise de Número de Comparações: Bottom-Up vs Top-Down</h3>
+      <p>Curiosamente, as duas versões fazem <em>diferentes</em> números de comparações para o mesmo input:</p>
+      <ul>
+        <li><strong>Top-down:</strong> Sempre divide exatamente ao meio → merges de metades iguais → C(n) = n·⌊log₂n⌋ −
+          (n − 2^⌊log₂n⌋) ≈ n·log₂n</li>
+        <li><strong>Bottom-up:</strong> Nos últimos passos, pode mesclar grupos de tamanhos muito desiguais (ex: 8+3) →
+          levemente mais comparações no pior caso</li>
+      </ul>
+      <p>A diferença é pequena na prática (menos de 5%), mas é relevante para benchmarks precisos de comparações.</p>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">mergeSortIterativo</span>(arr):
+    n ← comprimento(arr)
+    <span class="cm">// Começa mesclando subarrays de tamanho 1, depois 2, 4, 8...</span>
+    size ← 1
+    <span class="kw">enquanto</span> size < n:
+        <span class="cm">// Para cada par de janelas de tamanho `size`</span>
+        left ← 0
+        <span class="kw">enquanto</span> left < n:
+            mid   ← mínimo(left + size - 1, n - 1)
+            right ← mínimo(left + 2*size - 1, n - 1)
+            <span class="kw">se</span> mid < right:
+                merge(arr, left, mid, right)
+            left ← left + 2*size
+        size ← size * 2
+    <span class="kw">retorne</span> arr
+
+<span class="kw">função</span> <span class="fn">merge</span>(arr, left, mid, right):
+    <span class="cm">// Igual ao Merge Sort recursivo</span>
+    tmp ← cópia de arr[left..right]
+    i, j, k ← left, mid+1, left
+    <span class="kw">enquanto</span> i ≤ mid <span class="kw">e</span> j ≤ right:
+        <span class="kw">se</span> tmp[i-left] ≤ tmp[j-left]:
+            arr[k] ← tmp[i-left]; i++
+        <span class="kw">senão</span>:
+            arr[k] ← tmp[j-left]; j++
+        k++
+    <span class="kw">enquanto</span> i ≤ mid: arr[k++] ← tmp[i++-left]</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">merge_sort_iterativo</span>(arr):
+    n = len(arr)
+    size = <span class="nm">1</span>
+    <span class="kw">while</span> size < n:
+        left = <span class="nm">0</span>
+        <span class="kw">while</span> left < n:
+            mid   = min(left + size - <span class="nm">1</span>, n - <span class="nm">1</span>)
+            right = min(left + <span class="nm">2</span>*size - <span class="nm">1</span>, n - <span class="nm">1</span>)
+            <span class="kw">if</span> mid < right:
+                merge(arr, left, mid, right)
+            left += <span class="nm">2</span> * size
+        size *= <span class="nm">2</span>
+    <span class="kw">return</span> arr
+
+<span class="kw">def</span> <span class="fn">merge</span>(arr, left, mid, right):
+    tmp = arr[left:right+<span class="nm">1</span>]
+    i, j, k = <span class="nm">0</span>, mid-left+<span class="nm">1</span>, left
+    <span class="kw">while</span> i <= mid-left <span class="kw">and</span> j < len(tmp):
+        <span class="kw">if</span> tmp[i] <= tmp[j]:
+            arr[k] = tmp[i]; i += <span class="nm">1</span>
+        <span class="kw">else</span>:
+            arr[k] = tmp[j]; j += <span class="nm">1</span>
+        k += <span class="nm">1</span>
+    <span class="kw">while</span> i <= mid-left:
+        arr[k] = tmp[i]; i += <span class="nm">1</span>; k += <span class="nm">1</span>
+
+arr = [<span class="nm">6</span>, <span class="nm">5</span>, <span class="nm">12</span>, <span class="nm">10</span>, <span class="nm">9</span>, <span class="nm">1</span>, <span class="nm">8</span>]
+print(merge_sort_iterativo(arr))  <span class="cm"># [1, 5, 6, 8, 9, 10, 12]</span></pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">mergeSortIterativo</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">for</span> (<span class="kw">int</span> size=<span class="nm">1</span>; size<n; size*=<span class="nm">2</span>) {
+        <span class="kw">for</span> (<span class="kw">int</span> l=<span class="nm">0</span>; l<n; l+=<span class="nm">2</span>*size) {
+            <span class="kw">int</span> m = Math.min(l+size-<span class="nm">1</span>, n-<span class="nm">1</span>);
+            <span class="kw">int</span> r = Math.min(l+<span class="nm">2</span>*size-<span class="nm">1</span>, n-<span class="nm">1</span>);
+            <span class="kw">if</span> (m < r) merge(arr, l, m, r);
+        }
+    }
+}
+<span class="kw">static void</span> <span class="fn">merge</span>(<span class="kw">int</span>[] arr, <span class="kw">int</span> l, <span class="kw">int</span> m, <span class="kw">int</span> r) {
+    <span class="kw">int</span>[] tmp = Arrays.copyOfRange(arr, l, r+<span class="nm">1</span>);
+    <span class="kw">int</span> i=<span class="nm">0</span>, j=m-l+<span class="nm">1</span>, k=l;
+    <span class="kw">while</span>(i<=m-l && j<tmp.length)
+        arr[k++] = tmp[i]<=tmp[j] ? tmp[i++] : tmp[j++];
+    <span class="kw">while</span>(i<=m-l) arr[k++]=tmp[i++];
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Merge Iterativo</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+
+    function renderWindowViz(arr, left, mid, right) {
+      const container = document.getElementById('window-viz');
+      if (left < 0 || mid < 0 || right < 0) { container.innerHTML = '<span style="color:var(--text-muted);font-size:0.85rem">Nenhuma janela sendo mesclada agora.</span>'; return; }
+      const items = arr.map((v, i) => {
+        let bg = '#1e293b', border = '#374151', tc = C.text;
+        if (i >= left && i <= mid) { bg = '#172554'; border = C.low; tc = C.text; }
+        if (i > mid && i <= right) { bg = '#431407'; border = C.high; tc = C.text; }
+        return `<div class="window-item" style="background:${bg};border-color:${border};color:${tc}">${v}</div>`;
+      });
+      container.innerHTML = items.join('') + `<span style="color:var(--text-muted);font-size:0.8rem;margin-left:8px">mesclando [${left}..${mid}] + [${mid + 1}..${right}]</span>`;
+    }
+
+    function generateSteps(arr) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      let comps = 0, copies = 0;
+      const allSorted = new Set();
+
+      s.push({ arr: [...a], hl: {}, left: -1, mid: -1, right: -1, desc: 'Array inicial. Merge iterativo (bottom-up): size começa em 1.', detail: `${n} elementos. Passaremos por sizes: ${[1, 2, 4, 8, 16, 32].filter(x => x < n * 2).join(', ')}…`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Cópias', val: 0 }] });
+
+      function merge(left, mid, right) {
+        const lArr = a.slice(left, mid + 1);
+        const rArr = a.slice(mid + 1, right + 1);
+        let i = 0, j = 0, k = left;
+        s.push({ arr: [...a], hl: { low: left, high: right, mid }, left, mid, right, desc: `Mesclar [${left}..${mid}] com [${mid + 1}..${right}]`, detail: `Esq: [${lArr.join(',')}] | Dir: [${rArr.join(',')}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+        while (i < lArr.length && j < rArr.length) {
+          comps++;
+          s.push({ arr: [...a], hl: { comparing: [left + i, mid + 1 + j], low: left, high: right }, left, mid, right, desc: `${lArr[i]} ${lArr[i] <= rArr[j] ? '≤' : '>'} ${rArr[j]} → tomar ${lArr[i] <= rArr[j] ? lArr[i] : rArr[j]}`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+          if (lArr[i] <= rArr[j]) a[k++] = lArr[i++];
+          else a[k++] = rArr[j++];
+          copies++;
+          s.push({ arr: [...a], hl: { swapping: [k - 1], low: left, high: right }, left, mid, right, desc: `Copiado ${a[k - 1]} para [${k - 1}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+        }
+        while (i < lArr.length) { a[k++] = lArr[i++]; copies++; }
+        while (j < rArr.length) { a[k++] = rArr[j++]; copies++; }
+        for (let x = left; x <= right; x++) allSorted.add(x);
+        s.push({ arr: [...a], hl: { sorted: [...allSorted] }, left: -1, mid: -1, right: -1, desc: `✓ [${left}..${right}] mesclado: [${a.slice(left, right + 1).join(',')}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+      }
+
+      for (let size = 1; size < n; size *= 2) {
+        s.push({ arr: [...a], hl: { sorted: [...allSorted] }, left: -1, mid: -1, right: -1, desc: `--- Passagem com size=${size}: mesclando janelas de ${size}+${size} ---`, detail: `log₂(${n})=${Math.ceil(Math.log2(n))} passagens totais.`, stats: [{ label: 'Size', val: size }] });
+        for (let left = 0; left < n; left += 2 * size) {
+          const mid = Math.min(left + size - 1, n - 1);
+          const right = Math.min(left + 2 * size - 1, n - 1);
+          if (mid < right) merge(left, mid, right);
+        }
+      }
+      s.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, left: -1, mid: -1, right: -1, desc: '✅ Merge Iterativo concluído!', detail: `Total: ${comps} comparações, ${copies} cópias.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Cópias', val: copies }] });
+      return s;
+    }
+
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      if (!arr.length) return;
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => {
+        drawArrayBars(ctx, step.arr, step.hl);
+        renderWindowViz(step.arr, step.left, step.mid, step.right);
+      };
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(12, 1, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

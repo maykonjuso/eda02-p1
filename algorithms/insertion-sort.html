@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Insertion Sort – AlgoVisual</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+  <nav class="nav">
+    <a href="../index.html" class="nav-back">← Início</a>
+    <span class="nav-separator">/</span>
+    <span class="nav-current">Insertion Sort</span>
+  </nav>
+  <div class="algo-page">
+    <div class="algo-header">
+      <h1>🃏 <span>Insertion Sort</span></h1>
+      <p class="algo-subtitle">
+        Como organizar cartas de baralho na mão: pega uma carta de cada vez e a
+        insere na posição correta entre as já organizadas.
+        <strong>Excelente para arrays quase ordenados</strong> — O(n) nesse caso!
+      </p>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-icon">⏱️</div>
+        <div class="info-box-title">Melhor Caso</div>
+        <div class="info-box-value" style="color:var(--success)">O(n)</div>
+        <div class="info-box-sub">Array quase ordenado</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">📊</div>
+        <div class="info-box-title">Caso Médio</div>
+        <div class="info-box-value" style="color:var(--warning)">O(n²)</div>
+        <div class="info-box-sub">Dados aleatórios</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">💥</div>
+        <div class="info-box-title">Pior Caso</div>
+        <div class="info-box-value" style="color:var(--danger)">O(n²)</div>
+        <div class="info-box-sub">Array invertido</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-icon">🔄</div>
+        <div class="info-box-title">Estável</div>
+        <div class="info-box-value" style="color:var(--success)">Sim</div>
+        <div class="info-box-sub">Preserva ordem relativa</div>
+      </div>
+    </div>
+
+    <div class="viz-section">
+      <div class="panel-title">Visualização Interativa</div>
+      <div class="viz-controls">
+        <label>Array: <input type="text" id="arr-input" value="8, 4, 15, 2, 11, 6, 19, 3" style="width:240px"></label>
+        <button class="btn btn-secondary btn-sm" onclick="generate()">🔀 Aleatório</button>
+        <button class="btn btn-secondary btn-sm" onclick="rebuild()">⚙️ Aplicar</button>
+        <button class="btn btn-primary" id="btn-play">▶ Executar</button>
+        <button class="btn btn-secondary" id="btn-bk">◀ Anterior</button>
+        <button class="btn btn-secondary" id="btn-fwd">Próximo ▶</button>
+        <button class="btn btn-secondary" id="btn-reset">↺ Reiniciar</button>
+        <label>Velocidade: <input type="range" id="speed-range" min="100" max="1900" value="1000"></label>
+      </div>
+      <div class="canvas-container"><canvas id="viz-canvas"></canvas></div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--success)"></div>Parte ordenada
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-compare)"></div>Elemento sendo inserido
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--bar-swap)"></div>Deslocando
+        </div>
+      </div>
+      <div class="step-box animate-in" id="step-desc">
+        <div class="step-title">Pronto</div>
+        <div class="step-desc">Clique em <strong>Executar</strong>. Veja como cada elemento é inserido na posição certa.
+        </div>
+      </div>
+      <div class="step-counter" id="step-num">Passo <span>0</span> de <span>0</span></div>
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title">Como Funciona – Analogia do Baralho</div>
+        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:12px">Imagine que você tem cartas na mão já
+          ordenadas e pega uma nova carta:</p>
+        <ol class="steps-list">
+          <li>Pega o próximo elemento não ordenado: <code>chave = arr[i]</code>.</li>
+          <li>Define <code>j = i - 1</code> (último elemento da parte ordenada).</li>
+          <li>Enquanto <code>j ≥ 0</code> e <code>arr[j] &gt; chave</code>: desloca <code>arr[j]</code> para
+            <code>arr[j+1]</code> (abre espaço) e decrementa <code>j</code>.</li>
+          <li>Insere a <code>chave</code> na posição <code>arr[j+1]</code> (buraco deixado).</li>
+          <li>Avança para o próximo elemento.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Características</div>
+        <div class="callout callout-success">
+          <div class="callout-icon">✅</div>
+          <div class="callout-text"><strong>Melhor algoritmo para n pequeno!</strong> Para n ≤ 20-30 elementos,
+            geralmente bate Quick Sort e Merge Sort por ter overhead mínimo. Usado internamente por timsort (Python) e
+            introsort (C++ STL) para partições pequenas.</div>
+        </div>
+        <div class="callout callout-info" style="margin-top:8px">
+          <div class="callout-icon">📊</div>
+          <div class="callout-text"><strong>Online algorithm</strong>: Pode ordenar elementos à medida que chegam
+            (streaming), sem precisar do array completo.</div>
+        </div>
+        <div class="callout callout-warn" style="margin-top:8px">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Inversões</strong>: O número de deslocamentos é exatamente igual ao número
+            de inversões no array. Quanto mais ordenado, mais rápido.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEORIA COMPLETA ===== -->
+    <div class="teoria">
+      <div class="panel-title">📚 Teoria Completa — Insertion Sort</div>
+
+      <h3>1. A Analogia do Baralho</h3>
+      <p>O Insertion Sort imita exatamente como a maioria das pessoas organiza cartas na mão. Você recebe cartas uma a
+        uma: pega a próxima, olha para o que já tem na mão (já ordenado), e insere a carta nova na posição correta
+        deslizando as cartas maiores para a direita. A mão sempre está ordenada após cada inserção.</p>
+      <p>Formalmente, mantemos uma <strong>parte ordenada</strong> (arr[0..i-1]) que cresce a cada passo, e a cada
+        iteração extraímos arr[i] e o inserimos no lugar correto dentro da parte ordenada.</p>
+
+      <h3>2. Conceito de Inversão — A Chave para Entender a Complexidade</h3>
+      <p>Uma <strong>inversão</strong> é um par (i, j) onde i &lt; j mas arr[i] &gt; arr[j] — dois elementos fora de
+        ordem. O número de inversões no array é exatamente o número de <em>deslocamentos</em> que o Insertion Sort fará.
+      </p>
+      <div class="formula-box">
+        <span class="label">Relação entre inversões e deslocamentos</span>
+        Número de deslocamentos do Insertion Sort = número de inversões
+        <span class="note">Array [5,4,3,2,1] tem C(5,2)=10 inversões → 10 deslocamentos</span>
+        <span class="note">Array já ordenado tem 0 inversões → 0 deslocamentos (O(n)!)</span>
+      </div>
+      <p>Esta relação explica por que o Insertion Sort é o algoritmo mais eficiente para arrays <strong>quase
+          ordenados</strong>: se o array tem apenas k elementos fora de ordem (k inversões), o Insertion Sort roda em
+        O(n + k).</p>
+
+      <h3>3. Derivação de Complexidade</h3>
+      <div class="derivation">
+        Número máximo de inversões em um array de n elementos:<br>
+        <span class="d-step">Array completamente invertido [n, n-1, ..., 2, 1]</span>
+        <span class="d-step">Cada par (i,j) com i&lt;j é uma inversão: C(n,2) = n(n-1)/2</span>
+        <span class="d-result">Pior caso: n(n-1)/2 deslocamentos = O(n²)</span>
+        <br>
+        Número mínimo de inversões: 0 (array ordenado)<br>
+        <span class="d-result">Melhor caso: 0 deslocamentos + n comparações = O(n)</span>
+        <br>
+        Número médio de inversões (permutação aleatória):<br>
+        <span class="d-step">E[inversões] = n(n-1)/4 (por simetria: metade das inversões possíveis)</span>
+        <span class="d-result">Caso médio: O(n²/4) = O(n²)</span>
+      </div>
+
+      <h3>4. Invariante do Laço</h3>
+      <div class="invariant-box">
+        <div class="inv-label">Invariante (início da iteração i)</div>
+        <div class="inv-text">
+          O subarray <code>arr[0..i-1]</code> contém os mesmos elementos que originalmente estavam nessa faixa, mas em
+          <strong>ordem crescente</strong>.<br>
+          <strong>Inicialização:</strong> i=1 → arr[0..0] é um único elemento — trivialmente ordenado.<br>
+          <strong>Manutenção:</strong> extraímos arr[i] (= chave) e deslocamos para a direita todos os elementos arr[j]
+          &gt; chave. Ao inserir chave em arr[j+1], arr[0..i] está ordenado.<br>
+          <strong>Terminação:</strong> i = n → arr[0..n-1] está ordenado — todo o array. ∎
+        </div>
+      </div>
+
+      <h3>5. Rastreamento Completo — [8, 4, 15, 2, 11]</h3>
+      <div style="overflow-x:auto">
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>i</th>
+              <th>chave</th>
+              <th>Parte ordenada antes</th>
+              <th>Deslocamentos</th>
+              <th>Inserção em</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>4</td>
+              <td>[8]</td>
+              <td>8→pos1 (1 desloc.)</td>
+              <td>pos 0</td>
+              <td>[4, 8, 15, 2, 11]</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>15</td>
+              <td>[4, 8]</td>
+              <td>Nenhum (15≥8)</td>
+              <td>pos 2</td>
+              <td>[4, 8, 15, 2, 11]</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>2</td>
+              <td>[4, 8, 15]</td>
+              <td>15→pos3, 8→pos2, 4→pos1 (3 desloc.)</td>
+              <td>pos 0</td>
+              <td>[2, 4, 8, 15, 11]</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>11</td>
+              <td>[2, 4, 8, 15]</td>
+              <td>15→pos4 (1 desloc.)</td>
+              <td>pos 3</td>
+              <td>[2, 4, 8, 11, 15]</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Total: 1+0+3+1 = 5 deslocamentos. Número de inversões original: (8,4), (8,2), (4,2), (15,2), (15,11) = 5.
+        Confirmado!</p>
+
+      <h3>6. Insertion Sort com Busca Binária (Binary Insertion Sort)</h3>
+      <p>Podemos usar busca binária para encontrar a posição correta de inserção em O(log i) em vez de O(i) comparações.
+        Isso reduz o número total de <em>comparações</em> para O(n log n), mas o número de <em>deslocamentos</em>
+        permanece O(n²) — ainda O(n²) no total. Útil quando comparações são caras (ex: strings longas) mas deslocamentos
+        são baratos (memória).</p>
+
+      <h3>7. Por que é Melhor que Merge/Quick Sort para n Pequeno</h3>
+      <p>Para n ≤ 20-30, o Insertion Sort costuma superar algoritmos O(n log n) por:</p>
+      <ul>
+        <li><strong>Sem overhead de recursão:</strong> Merge Sort e Quick Sort têm custo fixo de chamadas de função,
+          alocação de memória, etc.</li>
+        <li><strong>Localidade de cache:</strong> o Insertion Sort acessa memória sequencialmente — excelente para cache
+          L1/L2.</li>
+        <li><strong>Constante pequena:</strong> O(n²) com constante c=0.25 pode bater O(n log n) com c=5 para n pequeno.
+        </li>
+      </ul>
+      <p>Por isso, algoritmos avançados como Timsort (Python), Introsort (C++ STL), e pdqsort (Rust) <strong>usam
+          Insertion Sort para subarrays pequenos</strong> — é um componente fundamental de algoritmos de produção.</p>
+
+      <h3>8. Propriedade Online — Ordenação em Stream</h3>
+      <p>O Insertion Sort é um <strong>algoritmo online</strong>: pode processar elementos à medida que chegam sem
+        precisar de todos de antemão. Cada novo elemento é inserido na posição correta do conjunto já ordenado. Isso é
+        impossível para Merge Sort e Quick Sort que precisam de todos os dados.</p>
+      <p>Aplicação prática: manter uma lista de pontuações em um jogo em tempo real, onde novas pontuações chegam
+        constantemente e precisam ser inseridas na posição correta imediatamente.</p>
+
+      <h3>9. Timsort — O Insertion Sort na Prática Moderna</h3>
+      <p>O <strong>Timsort</strong> (Python, Java Arrays.sort para objetos, Android) usa Insertion Sort em duas
+        situações: (1) para subarrays de tamanho &lt; 64 (minRun), e (2) para ordenar cada "run" (sequência já
+        parcialmente ordenada) antes de mesclar. O resultado é um algoritmo adaptativo que é O(n) para dados quase
+        ordenados e O(n log n) no pior caso.</p>
+
+      <h3>10. Análise de Espaço</h3>
+      <p>O Insertion Sort usa <strong>O(1) espaço extra</strong>: apenas a variável <em>chave</em> e o índice j. Isso o
+        torna ideal para dispositivos com memória extremamente limitada (microcontroladores, sistemas embarcados com
+        poucos bytes de RAM).</p>
+    </div>
+
+    <div class="code-section">
+      <div class="panel-title" style="padding:16px 20px 0">Implementações</div>
+      <div class="code-tabs">
+        <button class="code-tab active" onclick="showTab('pseudo')">Pseudocódigo</button>
+        <button class="code-tab" onclick="showTab('python')">Python</button>
+        <button class="code-tab" onclick="showTab('java')">Java</button>
+        <button class="code-tab" onclick="showTab('c')">C</button>
+      </div>
+      <div id="tab-pseudo" class="code-content active">
+        <pre><span class="kw">função</span> <span class="fn">insertionSort</span>(arr):
+    n ← comprimento(arr)
+    <span class="kw">para</span> i <span class="kw">de</span> 1 <span class="kw">até</span> n-1:
+        chave ← arr[i]    <span class="cm">// elemento a ser inserido</span>
+        j ← i - 1
+
+        <span class="cm">// Desloca elementos maiores que chave para a direita</span>
+        <span class="kw">enquanto</span> j ≥ 0 <span class="kw">e</span> arr[j] > chave:
+            arr[j+1] ← arr[j]
+            j ← j - 1
+
+        arr[j+1] ← chave  <span class="cm">// insere na posição correta</span>
+    <span class="kw">retorne</span> arr</pre>
+      </div>
+      <div id="tab-python" class="code-content">
+        <pre><span class="kw">def</span> <span class="fn">insertion_sort</span>(arr):
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, len(arr)):
+        chave = arr[i]
+        j = i - <span class="nm">1</span>
+        <span class="kw">while</span> j >= <span class="nm">0</span> <span class="kw">and</span> arr[j] > chave:
+            arr[j + <span class="nm">1</span>] = arr[j]
+            j -= <span class="nm">1</span>
+        arr[j + <span class="nm">1</span>] = chave
+    <span class="kw">return</span> arr
+
+arr = [<span class="nm">8</span>, <span class="nm">4</span>, <span class="nm">15</span>, <span class="nm">2</span>, <span class="nm">11</span>]
+print(insertion_sort(arr))  <span class="cm"># [2, 4, 8, 11, 15]</span>
+
+<span class="cm"># Com busca binária para encontrar posição (menos comparações):</span>
+<span class="kw">import</span> bisect
+<span class="kw">def</span> <span class="fn">insertion_sort_bin</span>(arr):
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, len(arr)):
+        pos = bisect.bisect_left(arr, arr[i], <span class="nm">0</span>, i)
+        arr.insert(pos, arr.pop(i))  <span class="cm"># O(n) deslocamento ainda</span>
+    <span class="kw">return</span> arr</pre>
+      </div>
+      <div id="tab-java" class="code-content">
+        <pre><span class="kw">public static void</span> <span class="fn">insertionSort</span>(<span class="kw">int</span>[] arr) {
+    <span class="kw">int</span> n = arr.length;
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i < n; i++) {
+        <span class="kw">int</span> chave = arr[i];
+        <span class="kw">int</span> j = i - <span class="nm">1</span>;
+        <span class="kw">while</span> (j >= <span class="nm">0</span> && arr[j] > chave) {
+            arr[j + <span class="nm">1</span>] = arr[j];
+            j--;
+        }
+        arr[j + <span class="nm">1</span>] = chave;
+    }
+}</pre>
+      </div>
+      <div id="tab-c" class="code-content">
+        <pre><span class="kw">void</span> <span class="fn">insertionSort</span>(<span class="kw">int</span>* arr, <span class="kw">int</span> n) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">1</span>; i < n; i++) {
+        <span class="kw">int</span> chave = arr[i];
+        <span class="kw">int</span> j = i - <span class="nm">1</span>;
+        <span class="kw">while</span> (j >= <span class="nm">0</span> && arr[j] > chave) {
+            arr[j+<span class="nm">1</span>] = arr[j];
+            j--;
+        }
+        arr[j+<span class="nm">1</span>] = chave;
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <p>AlgoVisual · Insertion Sort</p>
+  </footer>
+  <script src="../js/utils.js"></script>
+  <script>
+    let vis;
+    function generateSteps(arr) {
+      const s = [];
+      const a = [...arr], n = a.length;
+      let comps = 0, shifts = 0;
+      const sorted = [0];
+      s.push({ arr: [...a], hl: { sorted: [0] }, desc: 'Array inicial. Primeiro elemento (índice 0) já está "ordenado".', detail: `${n} elementos.`, stats: [{ label: 'Comparações', val: 0 }, { label: 'Deslocamentos', val: 0 }] });
+      for (let i = 1; i < n; i++) {
+        const chave = a[i];
+        s.push({ arr: [...a], hl: { comparing: [i], sorted: [...Array(i).keys()] }, desc: `Passo ${i}: pegar chave = arr[${i}] = ${chave}`, detail: `Inserir ${chave} na posição correta entre [${a.slice(0, i).join(', ')}]`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }] });
+        let j = i - 1;
+        while (j >= 0 && a[j] > chave) {
+          comps++;
+          s.push({ arr: [...a], hl: { swapping: [j + 1], comparing: [j], sorted: [...Array(j).keys()] }, desc: `arr[${j}]=${a[j]} > chave=${chave} → deslocar a[${j}] para a[${j + 1}]`, detail: `Abrindo espaço para ${chave}.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts + 1 }] });
+          a[j + 1] = a[j];
+          shifts++;
+          j--;
+        }
+        if (j >= 0) { comps++; }
+        a[j + 1] = chave;
+        const newSorted = [...Array(i + 1).keys()];
+        s.push({ arr: [...a], hl: { sorted: newSorted, current: [j + 1] }, desc: `✓ ${chave} inserido na posição [${j + 1}]. Parte ordenada: [${a.slice(0, i + 1).join(', ')}]`, detail: ``, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }] });
+      }
+      s.push({ arr: [...a], hl: { sorted: [...Array(n).keys()] }, desc: '✅ Array completamente ordenado!', detail: `Total: ${comps} comparações, ${shifts} deslocamentos.`, stats: [{ label: 'Comparações', val: comps }, { label: 'Deslocamentos', val: shifts }] });
+      return s;
+    }
+    function rebuild() {
+      const arr = parseArray(document.getElementById('arr-input').value);
+      if (!arr.length) return;
+      const steps = generateSteps(arr);
+      vis.drawFn = (ctx, step) => drawArrayBars(ctx, step.arr, step.hl);
+      vis.setSteps(steps);
+    }
+    function generate() {
+      document.getElementById('arr-input').value = randomArray(10, 2, 99).join(', ');
+      rebuild();
+    }
+    window.addEventListener('load', () => {
+      vis = new Visualizer('viz-canvas', 'step-desc', 'step-num', 'stats-bar');
+      setupControls(vis); rebuild();
+    });
+    function showTab(id) {
+      document.querySelectorAll('.code-content').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.code-tab').forEach(e => e.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>
